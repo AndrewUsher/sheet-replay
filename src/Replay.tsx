@@ -44,7 +44,12 @@ export function Replay({
           <p>
             {sheet.rows.length} rows in · {result.rows.length} rows out
           </p>
-          {result.extra.length > 0 && <p>Additional columns · {result.extra.join(", ")}</p>}
+          {result.extra.length > 0 && (
+            <p>
+              New columns included in your download · {result.extra.join(", ")}. Choose Edit steps
+              to remove them.
+            </p>
+          )}
           <Download name={name} result={result} />
           <Review recipe={recipe} result={result} />
           <button type="button" aria-pressed={before} onClick={() => show(true)}>

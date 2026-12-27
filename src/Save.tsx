@@ -3,11 +3,13 @@ import { required, type Recipe, type Step } from "./engine";
 import { save } from "./storage";
 export function Save({
   steps,
+  sourceHeaders,
   onSave,
   original,
 }: {
   original?: Recipe;
   steps: Step[];
+  sourceHeaders: string[];
   onSave: (recipe: Recipe) => void;
 }) {
   const [name, setName] = useState(original ? original.name + " copy" : "");
@@ -21,6 +23,7 @@ export function Save({
         await save({
           id: overwrite && original ? original.id : crypto.randomUUID(),
           version: 1,
+          sourceHeaders,
           name: overwrite && original ? original.name : name,
           steps,
           updated: 0,

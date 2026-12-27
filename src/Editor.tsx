@@ -126,6 +126,7 @@ export function Editor({
         </button>
         {saving && !result.error && !!steps.length && (
           <Save
+            sourceHeaders={sheet.headers}
             original={original}
             steps={steps}
             onSave={(r) => {

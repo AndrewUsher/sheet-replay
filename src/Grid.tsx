@@ -31,7 +31,8 @@ export function Grid({
     <section className="panel">
       <div className="bar">
         <strong>
-          {sheet.rows.length} rows · {columns.length} columns
+          {sheet.rows.length} {sheet.rows.length === 1 ? "row" : "rows"} · {columns.length}{" "}
+          {columns.length === 1 ? "column" : "columns"}
         </strong>
         {table.getPageCount() > 1 && (
           <div>

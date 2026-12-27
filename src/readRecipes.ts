@@ -6,6 +6,7 @@ const single = { id: label, column: label };
 const savedRecipe: z.ZodType<Recipe> = z.object({
   id: label,
   name: label,
+  sourceHeaders: z.array(label).optional(),
   updated: z.number().int(),
   version: z.literal(1),
   steps: z

@@ -6,7 +6,14 @@ export type Step = { id: string } & (
   | { type: "Exclude"; column: string; value: string }
   | { type: "Date"; column: string; format: "DD/MM/YYYY" | "MM/DD/YYYY" | "YYYY-MM-DD" }
 );
-export type Recipe = { id: string; name: string; updated: number; version: 1; steps: Step[] };
+export type Recipe = {
+  sourceHeaders?: string[];
+  id: string;
+  name: string;
+  updated: number;
+  version: 1;
+  steps: Step[];
+};
 export type Warning = {
   record: number;
   column: string;
@@ -21,7 +28,10 @@ export type Result = Sheet & {
   error?: string;
   broken?: number;
 };
-export function run(input: Sheet, recipe: Pick<Recipe, "version" | "steps">): Result {
+export function run(
+  input: Sheet,
+  recipe: Pick<Recipe, "version" | "steps" | "sourceHeaders">,
+): Result {
   const result: Result = {
     headers: input.headers.slice(),
     rows: input.rows.map((r) => r.slice()),
@@ -33,7 +43,7 @@ export function run(input: Sheet, recipe: Pick<Recipe, "version" | "steps">): Re
   if (recipe.version !== 1) return { ...result, error: "Unsupported Recipe version" };
   const { error, broken, stages } = plan(result.headers, recipe.steps);
   if (error) return { ...result, error, broken };
-  const inputs = required(recipe.steps);
+  const inputs = recipe.sourceHeaders ?? required(recipe.steps);
   result.extra = input.headers.filter((h) => !inputs.includes(h));
   for (const { step: s, before, after } of stages) {
     let count = 0;
