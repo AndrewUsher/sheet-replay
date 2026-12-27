@@ -1,40 +1,61 @@
-import {test} from "node:test"
-import assert from "node:assert/strict"
-import {run,required,plan,type Step} from "./engine.ts"
-import {parseCSV} from "./csv.ts"
-const execute=(text:string,...steps:Step[])=>run(parseCSV(text),{version:1,steps})
-test("draft copies input and rejects unknown versions",()=>{
- const input=parseCSV("A\nx")
- const out=execute("A\nx")
- assert.deepEqual(out.rows,input.rows)
- run(input,{version:1,steps:[]}).rows[0][0]="y"
- assert.equal(input.rows[0][0],"x")
- assert.ok(run(input,{version:2 as 1,steps:[]}).error)
-})
-test("preflight walks zero-row dependencies",()=>{
- const steps:Step[]=[{id:"1",type:"Rename",column:"A",to:"Name"},{id:"2",type:"Split",column:"Name",delimiter:" ",left:"First",right:"Last"},{id:"3",type:"Remove",columns:["Last"]}]
- assert.deepEqual(required(steps),["A"])
- assert.equal(plan(["B","A"],steps).error,undefined)
- assert.equal(execute("B",...steps).broken,0)
- assert.equal(execute("A",...steps,steps[2]).broken,3)
-})
-test("remove and rename preserve surviving values",()=>{
- const steps:Step[]=[{id:"1",type:"Remove",columns:["B","D"]},{id:"2",type:"Rename",column:"C",to:"Z"}]
- const r=execute("A,B,C,D\n1,2,3,4",...steps)
- assert.deepEqual(r.headers,["A","Z"]);assert.deepEqual(r.rows,[["1","3"]])
- assert.ok(execute("A,B,C",...steps).error)
- assert.ok(execute("C,Z",steps[1]).error)
-})
-test("trim before exact exclusion",()=>{
- const a:Step={id:"1",type:"Trim",columns:["X"]},b:Step={id:"2",type:"Exclude",column:"X",value:"C"}
- const text="X\n C \nc\n A  B "
- assert.deepEqual(execute(text,a,b).rows,[["c"],["A  B"]])
- assert.deepEqual(execute(text,b,a).records,[2,3,4])
-})
-test("split once, preserve incomplete values",()=>{
- const s:Step={id:"1",type:"Split",column:"X",delimiter:" ",left:"First",right:"Last"}
- const r=execute("X,Y\nMary van Buren,1\nCher,2\n,3\nLee ,4",s)
- assert.deepEqual(r.rows,[["Mary","van Buren","1"],["Cher","","2"],["","","3"],["Lee ","","4"]])
- assert.equal(r.warnings.length,2)
- assert.ok(execute("X,Last",s).error)
-})
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { run, required, plan, type Step } from "./engine.ts";
+import { parseCSV } from "./csv.ts";
+const execute = (text: string, ...steps: Step[]) => run(parseCSV(text), { version: 1, steps });
+test("draft copies input and rejects unknown versions", () => {
+  const input = parseCSV("A\nx");
+  const out = execute("A\nx");
+  assert.deepEqual(out.rows, input.rows);
+  run(input, { version: 1, steps: [] }).rows[0][0] = "y";
+  assert.equal(input.rows[0][0], "x");
+  assert.ok(run(input, { version: 2 as 1, steps: [] }).error);
+});
+test("preflight walks zero-row dependencies", () => {
+  const steps: Step[] = [
+    { id: "1", type: "Rename", column: "A", to: "Name" },
+    { id: "2", type: "Split", column: "Name", delimiter: " ", left: "First", right: "Last" },
+    { id: "3", type: "Remove", columns: ["Last"] },
+  ];
+  assert.deepEqual(required(steps), ["A"]);
+  assert.equal(plan(["B", "A"], steps).error, undefined);
+  assert.equal(execute("B", ...steps).broken, 0);
+  assert.equal(execute("A", ...steps, steps[2]).broken, 3);
+});
+test("remove and rename preserve surviving values", () => {
+  const steps: Step[] = [
+    { id: "1", type: "Remove", columns: ["B", "D"] },
+    { id: "2", type: "Rename", column: "C", to: "Z" },
+  ];
+  const r = execute("A,B,C,D\n1,2,3,4", ...steps);
+  assert.deepEqual(r.headers, ["A", "Z"]);
+  assert.deepEqual(r.rows, [["1", "3"]]);
+  assert.ok(execute("A,B,C", ...steps).error);
+  assert.ok(execute("C,Z", steps[1]).error);
+});
+test("trim before exact exclusion", () => {
+  const a: Step = { id: "1", type: "Trim", columns: ["X"] },
+    b: Step = { id: "2", type: "Exclude", column: "X", value: "C" };
+  const text = "X\n C \nc\n A  B ";
+  assert.deepEqual(execute(text, a, b).rows, [["c"], ["A  B"]]);
+  assert.deepEqual(execute(text, b, a).records, [2, 3, 4]);
+});
+test("split once, preserve incomplete values", () => {
+  const s: Step = {
+    id: "1",
+    type: "Split",
+    column: "X",
+    delimiter: " ",
+    left: "First",
+    right: "Last",
+  };
+  const r = execute("X,Y\nMary van Buren,1\nCher,2\n,3\nLee ,4", s);
+  assert.deepEqual(r.rows, [
+    ["Mary", "van Buren", "1"],
+    ["Cher", "", "2"],
+    ["", "", "3"],
+    ["Lee ", "", "4"],
+  ]);
+  assert.equal(r.warnings.length, 2);
+  assert.ok(execute("X,Last", s).error);
+});

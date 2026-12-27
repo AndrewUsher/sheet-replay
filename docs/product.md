@@ -30,15 +30,15 @@ Select a step to inspect its input, output and affected count. Allow edit, delet
 
 ## Rule contract
 
-| Step | Behavior |
-| --- | --- |
-| Remove | Drop selected columns. Require all named inputs and at least one surviving column. |
-| Rename | Replace one header in place. Reject empty or conflicting names. |
-| Reorder | Save the full visible header order explicitly, even if unchanged. Append unlisted incoming columns in their original relative order. |
-| Trim | Strip leading and trailing whitespace from selected columns. Preserve internal spacing. |
-| Split | Replace one column in place with two named columns. Split once at the first literal, nonempty delimiter. Preserve the remainder. If either part is missing, keep the original in the first output, leave the second blank and warn. Blank input yields two blanks. |
-| Exclude | Remove records equal to a literal value, case and whitespace sensitive. Show the matched count before Apply. |
-| Format date | Require an explicit input pattern from DD/MM/YYYY, MM/DD/YYYY or YYYY-MM-DD. Validate calendar dates strictly and output YYYY-MM-DD without time zone conversion. Leave empty cells empty. Preserve other invalid values and warn. |
+| Step        | Behavior                                                                                                                                                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Remove      | Drop selected columns. Require all named inputs and at least one surviving column.                                                                                                                                                                                 |
+| Rename      | Replace one header in place. Reject empty or conflicting names.                                                                                                                                                                                                    |
+| Reorder     | Save the full visible header order explicitly, even if unchanged. Append unlisted incoming columns in their original relative order.                                                                                                                               |
+| Trim        | Strip leading and trailing whitespace from selected columns. Preserve internal spacing.                                                                                                                                                                            |
+| Split       | Replace one column in place with two named columns. Split once at the first literal, nonempty delimiter. Preserve the remainder. If either part is missing, keep the original in the first output, leave the second blank and warn. Blank input yields two blanks. |
+| Exclude     | Remove records equal to a literal value, case and whitespace sensitive. Show the matched count before Apply.                                                                                                                                                       |
+| Format date | Require an explicit input pattern from DD/MM/YYYY, MM/DD/YYYY or YYYY-MM-DD. Validate calendar dates strictly and output YYYY-MM-DD without time zone conversion. Leave empty cells empty. Preserve other invalid values and warn.                                 |
 
 Splitting a name is a text operation. Let users choose the output labels and preview the effect on their own names. Never infer family relationships or date conventions.
 
@@ -53,14 +53,14 @@ Use the existing React, TypeScript and Vite scaffold with Papa Parse, TanStack T
 
 ## Checks beyond the happy path
 
-| Change to Monday 2 | Expected outcome |
-| --- | --- |
-| Rename Order Date to Date | Block at the rename step and identify Order Date as missing. |
-| Add Region | Show the extra column and preserve it at the end. |
-| Add Last name | Block at Split before overwriting any values. |
-| Replace Ali Khan with Cher | Keep Cher in First name and show a second warning. |
-| Change 04/05/2026 to 29/02/2025 | Preserve the invalid date and warn. |
-| Change every status to Cancelled | Show four exclusions and offer a header-only CSV. |
+| Change to Monday 2               | Expected outcome                                             |
+| -------------------------------- | ------------------------------------------------------------ |
+| Rename Order Date to Date        | Block at the rename step and identify Order Date as missing. |
+| Add Region                       | Show the extra column and preserve it at the end.            |
+| Add Last name                    | Block at Split before overwriting any values.                |
+| Replace Ali Khan with Cher       | Keep Cher in First name and show a second warning.           |
+| Change 04/05/2026 to 29/02/2025  | Preserve the invalid date and warn.                          |
+| Change every status to Cancelled | Show four exclusions and offer a header-only CSV.            |
 
 ## Delivery order
 

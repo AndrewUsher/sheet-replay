@@ -10,9 +10,10 @@
     "generate-routes": "vite build",
     "build": "vite build",
     "preview": "vite preview",
-    "format": "biome format",
+    "format": "oxfmt --write",
+    "format:check": "oxfmt --check",
     "lint": "biome lint",
-    "check": "biome check",
+    "check": "pnpm format:check && pnpm lint && tsc --noEmit",
     "test": "node --test src/*.test.ts"
   },
   "dependencies": {
@@ -49,6 +50,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
+    "oxfmt": "^0.84.0",
     "typescript": "^6.0.2",
     "vite": "^8.0.0"
   },

@@ -1,86 +1,154 @@
-import type {Sheet} from "./csv.ts"
-export type Step={id:string}&(
- |{type:"Rename",column:string,to:string}
- |{type:"Remove"|"Trim"|"Reorder",columns:string[]}
- |{type:"Split",column:string,delimiter:string,left:string,right:string}
- |{type:"Exclude",column:string,value:string}
- |{type:"Date",column:string,format:"DD/MM/YYYY"|"MM/DD/YYYY"|"YYYY-MM-DD"})
-export type Recipe={id:string,name:string,updated:number,version:1,steps:Step[]}
-export type Warning={record:number,column:string,value:string,reason:string,step:number}
-export type Result=Sheet&{warnings:Warning[],counts:number[],extra:string[],error?:string,broken?:number}
-export function run(input:Sheet,recipe:Pick<Recipe,"version"|"steps">):Result{
- const result:Result={headers:input.headers.slice(),rows:input.rows.map(r=>r.slice()),records:input.records.slice(),counts:[],warnings:[],extra:[]}
- if(recipe.version!==1)return {...result,error:"Unsupported Recipe version"}
- const {error,broken,stages}=plan(result.headers,recipe.steps)
- if(error)return {...result,error,broken}
- for(const {step:s,before,after} of stages){
- let count=0
- const indices=after.map(name=>before.indexOf(name))
- const rows:string[][]=[],records:number[]=[]
- result.rows.forEach((row,i)=>{
- const record=result.records[i]
- let next=row
- switch(s.type){
- case "Split":{
- const j=before.indexOf(s.column),value=row[j],at=value.indexOf(s.delimiter)
- const valid=at>0&&at+s.delimiter.length<value.length
- if(valid)count++
- else if(value)result.warnings.push({record,column:s.column,value,reason:"Expected two parts",step:result.counts.length+1})
- next=[...row.slice(0,j),valid?value.slice(0,at):value,valid?value.slice(at+s.delimiter.length):"",...row.slice(j+1)]
- break
- }
- case "Trim":
- next=row.map((v,j)=>s.columns.includes(before[j])?v.trim():v)
- if(next.some((v,j)=>v!==row[j]))count++
- break
- case "Exclude":
- if(row[before.indexOf(s.column)]===s.value){count++;return}
- break
- case "Remove":next=indices.map(j=>row[j]);count++;break
- case "Rename":count++;break
- }
- rows.push(next);records.push(record)
- })
- result.rows=rows;result.records=records;result.headers=after;result.counts.push(count)
- }
- return result
+import type { Sheet } from "./csv.ts";
+export type Step = { id: string } & (
+  | { type: "Rename"; column: string; to: string }
+  | { type: "Remove" | "Trim" | "Reorder"; columns: string[] }
+  | { type: "Split"; column: string; delimiter: string; left: string; right: string }
+  | { type: "Exclude"; column: string; value: string }
+  | { type: "Date"; column: string; format: "DD/MM/YYYY" | "MM/DD/YYYY" | "YYYY-MM-DD" }
+);
+export type Recipe = { id: string; name: string; updated: number; version: 1; steps: Step[] };
+export type Warning = {
+  record: number;
+  column: string;
+  value: string;
+  reason: string;
+  step: number;
+};
+export type Result = Sheet & {
+  warnings: Warning[];
+  counts: number[];
+  extra: string[];
+  error?: string;
+  broken?: number;
+};
+export function run(input: Sheet, recipe: Pick<Recipe, "version" | "steps">): Result {
+  const result: Result = {
+    headers: input.headers.slice(),
+    rows: input.rows.map((r) => r.slice()),
+    records: input.records.slice(),
+    counts: [],
+    warnings: [],
+    extra: [],
+  };
+  if (recipe.version !== 1) return { ...result, error: "Unsupported Recipe version" };
+  const { error, broken, stages } = plan(result.headers, recipe.steps);
+  if (error) return { ...result, error, broken };
+  for (const { step: s, before, after } of stages) {
+    let count = 0;
+    const indices = after.map((name) => before.indexOf(name));
+    const rows: string[][] = [],
+      records: number[] = [];
+    result.rows.forEach((row, i) => {
+      const record = result.records[i];
+      let next = row;
+      switch (s.type) {
+        case "Split": {
+          const j = before.indexOf(s.column),
+            value = row[j],
+            at = value.indexOf(s.delimiter);
+          const valid = at > 0 && at + s.delimiter.length < value.length;
+          if (valid) count++;
+          else if (value)
+            result.warnings.push({
+              record,
+              column: s.column,
+              value,
+              reason: "Expected two parts",
+              step: result.counts.length + 1,
+            });
+          next = [
+            ...row.slice(0, j),
+            valid ? value.slice(0, at) : value,
+            valid ? value.slice(at + s.delimiter.length) : "",
+            ...row.slice(j + 1),
+          ];
+          break;
+        }
+        case "Trim":
+          next = row.map((v, j) => (s.columns.includes(before[j]) ? v.trim() : v));
+          if (next.some((v, j) => v !== row[j])) count++;
+          break;
+        case "Exclude":
+          if (row[before.indexOf(s.column)] === s.value) {
+            count++;
+            return;
+          }
+          break;
+        case "Remove":
+          next = indices.map((j) => row[j]);
+          count++;
+          break;
+        case "Rename":
+          count++;
+          break;
+      }
+      rows.push(next);
+      records.push(record);
+    });
+    result.rows = rows;
+    result.records = records;
+    result.headers = after;
+    result.counts.push(count);
+  }
+  return result;
 }
 
-export function required(steps:Step[]){
- const generated=new Set<string>(), inputs=new Set<string>()
- for(const s of steps){
- for(const name of "columns" in s?s.columns:[s.column]) if(!generated.has(name))inputs.add(name)
- if(s.type==="Rename")generated.add(s.to)
- if(s.type==="Split"){generated.add(s.left);generated.add(s.right)}
- }
- return [...inputs]
+export function required(steps: Step[]) {
+  const generated = new Set<string>(),
+    inputs = new Set<string>();
+  for (const s of steps) {
+    for (const name of "columns" in s ? s.columns : [s.column])
+      if (!generated.has(name)) inputs.add(name);
+    if (s.type === "Rename") generated.add(s.to);
+    if (s.type === "Split") {
+      generated.add(s.left);
+      generated.add(s.right);
+    }
+  }
+  return [...inputs];
 }
 
-export function plan(source:string[],steps:Step[]){
- let headers=source.slice()
- const stages:{step:Step,before:string[],after:string[]}[]=[]
- for(const [i,s] of steps.entries()){
- const names="columns" in s?s.columns:[s.column]
- const fail=(message:string)=>({stages,error:"Step "+(i+1)+" ("+s.type+"): "+message,broken:i})
- if(!names.length||new Set(names).size!==names.length)return fail("Select distinct columns")
- for(const name of names)if(!headers.includes(name))return fail("Missing column "+name)
- const before=headers
- switch(s.type){
- case "Remove":headers=before.filter(h=>!s.columns.includes(h));break
- case "Rename":headers=before.map(h=>h===s.column?s.to:h);break
- case "Split":
- if(!s.delimiter)return fail("Enter a delimiter")
- headers=before.flatMap(h=>h===s.column?[s.left,s.right]:[h]);break
- case "Reorder":headers=[...s.columns,...before.filter(h=>!s.columns.includes(h))];break
- case "Trim":case "Exclude":case "Date":break
- default:return fail("Unsupported rule")
- }
- if(!headers.length)return fail("Keep at least one column")
- for(const h of headers){
- if(!h.trim()||h.trim()!==h)return fail("Enter a name without surrounding spaces")
- if(headers.indexOf(h)!==headers.lastIndexOf(h))return fail("Duplicate column "+h)
- }
- stages.push({step:s,before,after:headers})
- }
- return {stages,error:undefined,broken:undefined}
+export function plan(source: string[], steps: Step[]) {
+  let headers = source.slice();
+  const stages: { step: Step; before: string[]; after: string[] }[] = [];
+  for (const [i, s] of steps.entries()) {
+    const names = "columns" in s ? s.columns : [s.column];
+    const fail = (message: string) => ({
+      stages,
+      error: "Step " + (i + 1) + " (" + s.type + "): " + message,
+      broken: i,
+    });
+    if (!names.length || new Set(names).size !== names.length)
+      return fail("Select distinct columns");
+    for (const name of names) if (!headers.includes(name)) return fail("Missing column " + name);
+    const before = headers;
+    switch (s.type) {
+      case "Remove":
+        headers = before.filter((h) => !s.columns.includes(h));
+        break;
+      case "Rename":
+        headers = before.map((h) => (h === s.column ? s.to : h));
+        break;
+      case "Split":
+        if (!s.delimiter) return fail("Enter a delimiter");
+        headers = before.flatMap((h) => (h === s.column ? [s.left, s.right] : [h]));
+        break;
+      case "Reorder":
+        headers = [...s.columns, ...before.filter((h) => !s.columns.includes(h))];
+        break;
+      case "Trim":
+      case "Exclude":
+      case "Date":
+        break;
+      default:
+        return fail("Unsupported rule");
+    }
+    if (!headers.length) return fail("Keep at least one column");
+    for (const h of headers) {
+      if (!h.trim() || h.trim() !== h) return fail("Enter a name without surrounding spaces");
+      if (headers.indexOf(h) !== headers.lastIndexOf(h)) return fail("Duplicate column " + h);
+    }
+    stages.push({ step: s, before, after: headers });
+  }
+  return { stages, error: undefined, broken: undefined };
 }

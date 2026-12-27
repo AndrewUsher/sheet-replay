@@ -18,12 +18,5 @@
   "intent": true,
   "version": 1,
   "framework": "react",
-  "chosenAddOns": [
-    "biome",
-    "vercel",
-    "clerk",
-    "shadcn",
-    "t3env",
-    "convex"
-  ]
+  "chosenAddOns": ["biome", "vercel", "clerk", "shadcn", "t3env", "convex"]
 }

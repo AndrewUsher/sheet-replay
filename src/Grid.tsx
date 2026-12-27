@@ -1,14 +1,72 @@
-import {getCoreRowModel,getPaginationRowModel,useReactTable} from "@tanstack/react-table"
-import {useMemo} from "react"
-import type {Sheet} from "./csv"
+import { getCoreRowModel, getPaginationRowModel, useReactTable } from "@tanstack/react-table";
+import { useMemo } from "react";
+import type { Sheet } from "./csv";
 
-export function Grid({sheet}:{sheet:Sheet}){
- const columns=useMemo(()=>sheet.headers.map((header,i)=>({header,id:String(i),accessorFn:(row:string[])=>row[i]})),[sheet.headers])
- const table=useReactTable({data:sheet.rows,columns,getCoreRowModel:getCoreRowModel(),getPaginationRowModel:getPaginationRowModel(),initialState:{pagination:{pageIndex:0,pageSize:50}}})
- return <section className="panel">
- <div className="bar"><strong>{sheet.rows.length} rows · {columns.length} columns</strong>
- {table.getPageCount()>1&&<div><button disabled={!table.getCanPreviousPage()} onClick={()=>table.previousPage()}>Previous</button> {table.getState().pagination.pageIndex+1} / {table.getPageCount()} <button disabled={!table.getCanNextPage()} onClick={()=>table.nextPage()}>Next</button></div>}</div>
- <div className="scroll"><table aria-label="CSV preview"><thead><tr><th>#</th>{sheet.headers.map(h=><th key={h}>{h}</th>)}</tr></thead>
- <tbody>{table.getRowModel().rows.map(r=><tr key={r.id}><th scope="row">{sheet.records[r.index]}</th>{r.getVisibleCells().map(c=><td key={c.id}>{c.getValue<string>()}</td>)}</tr>)}</tbody></table></div>
- </section>
+export function Grid({ sheet }: { sheet: Sheet }) {
+  const columns = useMemo(
+    () =>
+      sheet.headers.map((header, i) => ({
+        header,
+        id: String(i),
+        accessorFn: (row: string[]) => row[i],
+      })),
+    [sheet.headers],
+  );
+  const table = useReactTable({
+    data: sheet.rows,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    initialState: { pagination: { pageIndex: 0, pageSize: 50 } },
+  });
+  return (
+    <section className="panel">
+      <div className="bar">
+        <strong>
+          {sheet.rows.length} rows · {columns.length} columns
+        </strong>
+        {table.getPageCount() > 1 && (
+          <div>
+            <button
+              type="button"
+              disabled={!table.getCanPreviousPage()}
+              onClick={() => table.previousPage()}
+            >
+              Previous
+            </button>{" "}
+            {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}{" "}
+            <button
+              type="button"
+              disabled={!table.getCanNextPage()}
+              onClick={() => table.nextPage()}
+            >
+              Next
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="scroll">
+        <table aria-label="CSV preview">
+          <thead>
+            <tr>
+              <th>#</th>
+              {sheet.headers.map((h) => (
+                <th key={h}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.getRowModel().rows.map((r) => (
+              <tr key={r.id}>
+                <th scope="row">{sheet.records[r.index]}</th>
+                {r.getVisibleCells().map((c) => (
+                  <td key={c.id}>{c.getValue<string>()}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
 }
