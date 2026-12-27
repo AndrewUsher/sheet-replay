@@ -6,12 +6,14 @@ import { type Recipe, run } from "./engine";
 import type { Sheet } from "./csv";
 import { Grid } from "./Grid";
 export function Replay({
+  closeFile,
   recipe,
   sheet,
   retry,
   name,
 }: {
   recipe: Recipe;
+  closeFile: () => void;
   name: string;
   sheet: Sheet;
   retry: () => void;
@@ -20,11 +22,14 @@ export function Replay({
   const [editing, edit] = useState(false);
   const [before, show] = useState(false);
   const kept = useMemo(() => new Set(result.records), [result]);
-  if (editing) return <Editor name={name} sheet={sheet} original={recipe} />;
+  if (editing) return <Editor closeFile={closeFile} name={name} sheet={sheet} original={recipe} />;
   return (
     <section>
       <div className="bar">
         <h2>{recipe.name}</h2>
+        <button type="button" onClick={closeFile}>
+          Close file
+        </button>
         <button type="button" onClick={() => edit(true)}>
           Edit steps
         </button>

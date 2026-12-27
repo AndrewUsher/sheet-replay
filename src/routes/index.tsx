@@ -10,6 +10,11 @@ import { Editor } from "../Editor";
 
 export const Route = createFileRoute("/")({ component: Home });
 function Home() {
+  function closeFile() {
+    setFile(undefined);
+    select(undefined);
+    setError("");
+  }
   const [recipe, select] = useState<Recipe>();
   const [file, setFile] = useState<{ name: string; sheet: Sheet }>();
   const [error, setError] = useState("");
@@ -41,13 +46,14 @@ function Home() {
           <h1>{file.name}</h1>
           {recipe ? (
             <Replay
+              closeFile={closeFile}
               name={file.name}
               sheet={file.sheet}
               recipe={recipe}
               retry={() => setFile(undefined)}
             />
           ) : (
-            <Editor name={file.name} sheet={file.sheet} replay={select} />
+            <Editor closeFile={closeFile} name={file.name} sheet={file.sheet} replay={select} />
           )}
         </>
       ) : (

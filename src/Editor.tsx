@@ -25,6 +25,7 @@ export function describe(s: Step) {
   }
 }
 export function Editor({
+  closeFile,
   name,
   sheet,
   replay,
@@ -33,6 +34,7 @@ export function Editor({
   sheet: Sheet;
   name: string;
   original?: Recipe;
+  closeFile: () => void;
   replay?: (recipe: Recipe) => void;
 }) {
   const { steps, change, move, undo, redo, markSaved, dirty } = useDraft(original?.steps ?? []);
@@ -56,6 +58,14 @@ export function Editor({
       <Grid sheet={output} action={result.error ? undefined : action} />
       <aside className="panel">
         {!!steps.length && <Download name={name} result={result} />}
+        <button
+          type="button"
+          onClick={() => {
+            if (!dirty || confirm("Discard unsaved steps and close this file?")) closeFile();
+          }}
+        >
+          Close file
+        </button>
         <h2>Recipe steps</h2>
         <button type="button" disabled={!undo} onClick={undo}>
           Undo
