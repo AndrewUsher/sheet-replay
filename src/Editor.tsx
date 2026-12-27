@@ -11,10 +11,12 @@ export function describe(s: Step) {
       return (
         "Split " + s.column + " at " + JSON.stringify(s.delimiter) + " → " + s.left + ", " + s.right
       );
+    case "Date":
+      return "Convert " + s.column + " from " + s.format + " to ISO";
     case "Rename":
       return "Rename " + s.column + " → " + s.to;
     default:
-      return s.type + " " + ("columns" in s ? s.columns.join(", ") : s.column);
+      return s.type + " " + s.columns.join(", ");
   }
 }
 export function Editor({ sheet }: { sheet: Sheet }) {
@@ -75,6 +77,13 @@ function Rule({
     <dialog ref={dialog} onCancel={close} aria-label="Configure step">
       <h2>{column}</h2>
       <div className="choices">
+        <button
+          type="button"
+          aria-pressed={s.type === "Date"}
+          onClick={() => set({ ...base, type: "Date", format: "DD/MM/YYYY" })}
+        >
+          Format date
+        </button>
         <button
           type="button"
           aria-pressed={s.type === "Split"}
@@ -158,6 +167,20 @@ function Rule({
             <input value={s.right} onChange={(e) => set({ ...s, right: e.target.value })} />
           </label>
         </>
+      )}
+      {s.type === "Date" && (
+        <label>
+          Input format
+          <select
+            value={s.format}
+            onChange={(e) => set({ ...s, format: e.target.value as typeof s.format })}
+          >
+            <option>DD/MM/YYYY</option>
+            <option>MM/DD/YYYY</option>
+            <option>YYYY-MM-DD</option>
+          </select>{" "}
+          → YYYY-MM-DD
+        </label>
       )}
       {preview.error ? (
         <p role="alert">{preview.error}</p>
