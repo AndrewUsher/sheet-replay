@@ -59,3 +59,17 @@ test("split once, preserve incomplete values", () => {
   assert.equal(r.warnings.length, 2);
   assert.ok(execute("X,Last", s).error);
 });
+test("strict dates preserve invalid and empty values", () => {
+  const date: Step = { id: "1", type: "Date", column: "Date", format: "DD/MM/YYYY" };
+  const r = execute("Date,X\n03/04/2026,x\n29/02/2024,x\n29/02/2025,x\nTBC,x\n,x", date);
+  assert.deepEqual(
+    r.rows.map((row) => row[0]),
+    ["2026-04-03", "2024-02-29", "29/02/2025", "TBC", ""],
+  );
+  assert.deepEqual(r.counts, [2]);
+  assert.equal(r.warnings.length, 2);
+  assert.equal(
+    execute("Date\n03/04/2026", { ...date, format: "MM/DD/YYYY" }).rows[0][0],
+    "2026-03-04",
+  );
+});

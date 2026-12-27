@@ -42,6 +42,36 @@ export function run(input: Sheet, recipe: Pick<Recipe, "version" | "steps">): Re
       const record = result.records[i];
       let next = row;
       switch (s.type) {
+        case "Date": {
+          const j = before.indexOf(s.column),
+            value = row[j];
+          if (!value) break;
+          const iso = s.format === "YYYY-MM-DD";
+          const match = iso
+            ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+            : /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+          if (match) {
+            const [, a, b, c] = match;
+            const date = iso
+              ? value
+              : [c, ...(s.format === "DD/MM/YYYY" ? [b, a] : [a, b])].join("-");
+            const parsed = new Date(date + "T00:00:00Z");
+            if (Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date) {
+              next = row.slice();
+              next[j] = date;
+              count++;
+              break;
+            }
+          }
+          result.warnings.push({
+            record,
+            column: s.column,
+            value,
+            reason: "Expected " + s.format,
+            step: result.counts.length + 1,
+          });
+          break;
+        }
         case "Split": {
           const j = before.indexOf(s.column),
             value = row[j],
