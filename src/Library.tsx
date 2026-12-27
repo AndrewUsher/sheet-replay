@@ -1,5 +1,5 @@
 import { ImportRecipe } from "./ImportRecipe";
-import { recipeJSON } from "./recipeJSON";
+import { libraryJSON, recipeJSON } from "./recipeJSON";
 import guide from "../docs/javascript.md?url";
 import { readRecipes } from "./readRecipes";
 import { download } from "./Download";
@@ -46,7 +46,18 @@ export function Library({ replay }: { replay: (recipe: Recipe) => void }) {
   return (
     <section className="library">
       <h2>Saved recipes</h2>
+      <button
+        type="button"
+        disabled={!list.length || !!error}
+        onClick={() => download(libraryJSON(list), "sheet-replay-recipes.json", "application/json")}
+      >
+        Export all recipes
+      </button>
       <ImportRecipe names={[...list, ...invalid].map((r) => r.name)} refresh={refresh} />
+      {!!list.length && (
+        <small>JSON backups include headers and filter values. Review before sharing.</small>
+      )}
+      {!!invalid.length && <p>Unsupported or damaged recipes are excluded from backups.</p>}
       {error && (
         <div role="alert">
           Local recipes unavailable. {error}. You can still edit and download CSVs.{" "}

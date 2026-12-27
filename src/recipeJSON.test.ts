@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { recipeJSON, parseRecipe } from "./recipeJSON";
+import { libraryJSON, recipeJSON, parseRecipe } from "./recipeJSON";
 import { orders, fixture } from "./fixtures";
 import { run } from "./engine";
 
@@ -20,4 +20,12 @@ test("reject malformed, unsupported and broken recipes", () => {
     JSON.stringify({ ...orders, sourceHeaders: ["Status"] }),
   ])
     expect(() => parseRecipe(text)).toThrow();
+});
+test("library backup contains only portable recipes", () => {
+  const first = { ...orders, sourceHeaders: fixture("monday-1").headers };
+  const second = { ...orders, name: "Other", id: "other" };
+  expect(JSON.parse(libraryJSON([first, second]))).toEqual({
+    version: 1,
+    recipes: [first, second].map((r) => JSON.parse(recipeJSON(r))),
+  });
 });

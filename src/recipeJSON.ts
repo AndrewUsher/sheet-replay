@@ -1,8 +1,14 @@
 import { plan, type Recipe } from "./engine";
 import { savedRecipe } from "./readRecipes";
 
-export function recipeJSON({ version, name, sourceHeaders, steps }: Recipe) {
-  return JSON.stringify({ version, name, sourceHeaders, steps }, null, 2);
+function portable({ version, name, sourceHeaders, steps }: Recipe) {
+  return { version, name, sourceHeaders, steps };
+}
+export function recipeJSON(recipe: Recipe) {
+  return JSON.stringify(portable(recipe), null, 2);
+}
+export function libraryJSON(recipes: Recipe[]) {
+  return JSON.stringify({ version: 1, recipes: recipes.map(portable) }, null, 2);
 }
 
 export function parseRecipe(text: string): Recipe {
