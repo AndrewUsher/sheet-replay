@@ -11,3 +11,19 @@ test("standalone module has matching results and diagnostics", async () => {
     expect(replay(input.headers, input.rows)).toEqual(run(input, recipe));
   }
 });
+
+import guide from "../docs/javascript.md?raw";
+test("the documented module example reproduces Monday 2", async () => {
+  const url = "data:text/javascript;base64," + Buffer.from(moduleSource(orders)).toString("base64");
+  const example = guide
+    .split("```js")[1]
+    .split("```")[0]
+    .replace("./Supplier orders.mjs", url)
+    .split("console.table")[0];
+  const script =
+    "data:text/javascript;base64," +
+    Buffer.from(example + "\nexport default result").toString("base64");
+  const { default: result } = await import(/* @vite-ignore */ script);
+  expect(result.rows).toEqual(fixture("expected").rows);
+  expect(result.warnings).toHaveLength(1);
+});

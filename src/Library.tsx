@@ -1,3 +1,4 @@
+import guide from "../docs/javascript.md?url";
 import { readRecipes } from "./readRecipes";
 import { download } from "./Download";
 import { moduleSource } from "./export";
@@ -98,6 +99,9 @@ export function Library({ replay }: { replay: (recipe: Recipe) => void }) {
               >
                 Download JavaScript
               </button>
+              <a href={guide} download="SheetReplay-JavaScript.md">
+                Download usage guide
+              </a>
             </details>
             {["Rename", "Duplicate", "Delete"].map((action) => (
               <button key={action} type="button" onClick={() => manage(r, action)}>
