@@ -1,3 +1,4 @@
+import { readRecipes } from "./readRecipes";
 import { download } from "./Download";
 import { moduleSource } from "./export";
 import { useCallback, useEffect, useState } from "react";
@@ -5,11 +6,15 @@ import { type Recipe, required } from "./engine";
 import { save, transact } from "./storage";
 
 export function Library({ replay }: { replay: (recipe: Recipe) => void }) {
+  const [invalid, isolate] = useState<ReturnType<typeof readRecipes>["invalid"]>([]);
   const [list, update] = useState<Recipe[]>([]);
   const [error, fail] = useState("");
   const refresh = useCallback(async () => {
     try {
-      const recipes: Recipe[] = await transact("readonly", (store) => store.getAll());
+      const { valid: recipes, invalid } = readRecipes(
+        await transact("readonly", (store) => store.getAll()),
+      );
+      isolate(invalid);
       update(recipes.sort((a, b) => b.updated - a.updated));
       fail("");
     } catch (e) {
@@ -46,7 +51,28 @@ export function Library({ replay }: { replay: (recipe: Recipe) => void }) {
           </button>
         </div>
       )}
-      {!list.length && !error && <p>Save steps from your first CSV to replay them here.</p>}
+      {!invalid.length && !list.length && !error && (
+        <p>Save steps from your first CSV to replay them here.</p>
+      )}
+      {invalid.map((r) => (
+        <article className="panel bar" key={String(r.id)}>
+          {r.name} · Unsupported version or damaged recipe
+          <button
+            type="button"
+            onClick={async () => {
+              if (confirm("Delete " + r.name + "?"))
+                try {
+                  await transact("readwrite", (store) => store.delete(r.id));
+                  await refresh();
+                } catch (e) {
+                  fail(String(e));
+                }
+            }}
+          >
+            Delete
+          </button>
+        </article>
+      ))}
       {list.map((r) => (
         <article className="panel bar" key={r.id}>
           <div>
