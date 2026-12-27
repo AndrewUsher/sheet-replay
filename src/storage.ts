@@ -35,3 +35,22 @@ export async function save(recipe: Recipe) {
   await transact("readwrite", (store) => store.put(saved));
   return saved;
 }
+
+// Use add rather than put so a conflict aborts the entire import.
+export async function importRecipes(recipes: Recipe[]) {
+  const updated = Date.now();
+  const copies = recipes.map((r) => ({ ...r, name: r.name.trim(), updated }));
+  if (!copies.length || copies.some((r) => !r.name || !r.steps.length))
+    throw Error("Each recipe needs a name and steps.");
+  await transact("readwrite", (store) => {
+    try {
+      const [first, ...rest] = copies;
+      const request = store.add(first);
+      for (const copy of rest) store.add(copy);
+      return request;
+    } catch (error) {
+      store.transaction.abort();
+      throw error;
+    }
+  });
+}

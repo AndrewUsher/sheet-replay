@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { libraryJSON, recipeJSON, parseRecipe } from "./recipeJSON";
+import { importDrafts, libraryJSON, recipeJSON, parseRecipe } from "./recipeJSON";
 import { orders, fixture } from "./fixtures";
 import { run } from "./engine";
 
@@ -28,4 +28,16 @@ test("library backup contains only portable recipes", () => {
     version: 1,
     recipes: [first, second].map((r) => JSON.parse(recipeJSON(r))),
   });
+});
+test("resolve conflicts within a backup and against existing recipes", () => {
+  const drafts = importDrafts(libraryJSON([orders, orders]), [orders.name]);
+  expect(drafts.map((r) => r.name)).toEqual([orders.name + " (2)", orders.name + " (3)"]);
+  expect(drafts[0].id).not.toBe(drafts[1].id);
+});
+test("reject empty, incompatible and partially invalid backups", () => {
+  expect(() => importDrafts('{"version":1,"recipes":[]}', [])).toThrow(/no recipes/);
+  expect(() => importDrafts('{"version":2,"recipes":[]}', [])).toThrow(/version/);
+  expect(() => importDrafts(JSON.stringify({ version: 1, recipes: [orders, null] }), [])).toThrow(
+    /Recipe 2/,
+  );
 });

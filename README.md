@@ -29,6 +29,8 @@ Choose **Export recipe** on a saved recipe. **Download JSON** creates a backup t
 
 Under **Saved recipes**, choose **Import recipe**, select the JSON file, review the steps and choose **Save imported recipe**. Imports create independent copies. If the name is taken, SheetReplay suggests a numbered name.
 
+Choose **Export all recipes** for a single JSON backup of every readable recipe. Use **Import recipe** to open that backup, review the suggested names and steps, then save the entire batch. If any entry fails validation or storage, nothing is imported. Damaged or incompatible library entries are excluded from export.
+
 ## What stays on this device
 
 Closing the file or reloading clears the active workspace. Saved Recipes live in this browser profile’s IndexedDB for this site. They include source headers, settings and filter values. Review these before sharing an exported module. Clearing site data deletes Recipes. Downloaded files remain on disk.

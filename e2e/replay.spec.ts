@@ -189,3 +189,55 @@ test("share JSON across browser profiles without overwriting another recipe", as
     await other.close();
   }
 });
+
+test("bulk backup restores independent copies and rolls back concurrent conflicts", async ({
+  page,
+  browser,
+}) => {
+  await createRecipe(page);
+  await page.getByText("Cancel replay").click();
+  page.once("dialog", (dialog) => dialog.accept("Weekly"));
+  await page.getByRole("button", { name: "Duplicate" }).click();
+  await expect(page.locator("article")).toHaveCount(2);
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export all recipes" }).click();
+  const file = await pending;
+  expect(file.suggestedFilename()).toBe("sheet-replay-recipes.json");
+  const backup = readFileSync(await file.path());
+  const data = JSON.parse(backup.toString());
+  expect(data.recipes).toHaveLength(2);
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  try {
+    await other.goto(page.url(), { waitUntil: "networkidle" });
+    const click = (name: string) => other.getByRole("button", { name, exact: true }).click();
+    const upload = (buffer: Buffer) =>
+      other
+        .getByLabel("Recipe JSON file")
+        .setInputFiles({ name: "library.json", mimeType: "application/json", buffer });
+    await upload(Buffer.from(JSON.stringify({ ...data, recipes: [data.recipes[0], null] })));
+    await expect(other.getByRole("alert")).toContainText("Recipe 2");
+    await expect(other.locator("article")).toHaveCount(0);
+    await upload(backup);
+    await click("Import 2 recipes");
+    await expect(other.getByText("Imported 2 recipes")).toBeVisible();
+    await other.reload();
+    await expect(other.locator("article")).toHaveCount(2);
+    await upload(backup);
+    const inputs = other.getByLabel("Recipe name");
+    await expect(inputs.first()).toHaveValue(data.recipes[0].name + " (2)");
+    await inputs.last().fill("Conflict");
+    const tab = await other.context().newPage();
+    await tab.goto(page.url(), { waitUntil: "networkidle" });
+    tab.once("dialog", (d) => d.accept("Conflict"));
+    await tab.getByRole("button", { name: "Duplicate" }).first().click();
+    await expect(tab.locator("article")).toHaveCount(3);
+    await click("Import 2 recipes");
+    await expect(other.getByRole("alert")).toContainText("unique");
+    await other.reload();
+    await expect(other.locator("article")).toHaveCount(3);
+    await expect(other.getByText(data.recipes[0].name + " (2)", { exact: true })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
