@@ -1,4 +1,4 @@
-import { describe } from "./Editor";
+import { describe } from "./describe";
 import type { Recipe, Result } from "./engine";
 
 export function Review({ recipe, result }: { recipe: Recipe; result: Result }) {

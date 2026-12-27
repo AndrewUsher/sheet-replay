@@ -1,3 +1,4 @@
+import { describe } from "./describe";
 import { useState } from "react";
 import { required, type Recipe, type Step } from "./engine";
 import { save } from "./storage";
@@ -57,10 +58,16 @@ export function Save({
           Update original · {original.name}
         </label>
       )}
+      <h3>Review before saving</h3>
+      <ol>
+        {steps.map((s) => (
+          <li key={s.id}>{describe(s)}</li>
+        ))}
+      </ol>
       <p>Required columns · {required(steps).join(", ")}</p>
       <p>
-        Names and filter values are stored in this browser. Clearing site data removes saved
-        recipes.
+        Source headers, step settings and filter values are stored in this browser. Clearing site
+        data removes saved recipes.
       </p>
       {error && <p role="alert">{error}</p>}
       <button className="primary" type="submit" disabled={(!name.trim() && !overwrite) || pending}>
