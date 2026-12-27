@@ -1,6 +1,6 @@
 # Use an exported Recipe
 
-Open **Export JavaScript** on a saved Recipe and choose **Download JavaScript**. The file is a dependency-free ES module. It embeds the Recipe, including original headers, output names and literal filter values. Review those values before sharing it.
+Open **Export recipe** on a saved Recipe and choose **Download JavaScript**. The file is a dependency-free ES module. It embeds the Recipe, including original headers, output names and literal filter values. Review those values before sharing it.
 
 ## Example
 

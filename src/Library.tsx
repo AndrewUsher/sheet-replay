@@ -1,3 +1,4 @@
+import { recipeJSON } from "./recipeJSON";
 import guide from "../docs/javascript.md?url";
 import { readRecipes } from "./readRecipes";
 import { download } from "./Download";
@@ -88,17 +89,24 @@ export function Library({ replay }: { replay: (recipe: Recipe) => void }) {
               Replay
             </button>
             <details>
-              <summary>Export JavaScript</summary>
+              <summary>Export recipe</summary>
               <p>
-                The module includes names and filter values. Its default function accepts headers
-                and string rows and returns cleaned data, counts and diagnostics.
+                Both formats include column names and filter values. Review them before sharing.
               </p>
+              <button
+                type="button"
+                onClick={() => download(recipeJSON(r), r.name + ".json", "application/json")}
+              >
+                Download JSON
+              </button>
+              <small>Share or back up a recipe for SheetReplay.</small>
               <button
                 type="button"
                 onClick={() => download(moduleSource(r), r.name + ".mjs", "text/javascript")}
               >
                 Download JavaScript
               </button>
+              <small>Run the recipe in your own script.</small>
               <a href={guide} download="SheetReplay-JavaScript.md">
                 Download usage guide
               </a>

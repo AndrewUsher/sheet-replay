@@ -78,7 +78,12 @@ test("customer data stays in memory and offline", async ({ page, context }) => {
   await click("Download CSV");
   expect(readFileSync(await (await download).path(), "utf8")).toContain(marker);
   await click("Close file");
-  await page.getByText("Export JavaScript").click();
+  await page.getByText("Export recipe").click();
+  const json = page.waitForEvent("download");
+  await click("Download JSON");
+  const exported = JSON.parse(readFileSync(await (await json).path(), "utf8"));
+  expect(Object.keys(exported).sort()).toEqual(["name", "sourceHeaders", "steps", "version"]);
+  expect(JSON.stringify(exported)).not.toContain(marker);
   const js = page.waitForEvent("download");
   await click("Download JavaScript");
   expect(readFileSync(await (await js).path(), "utf8")).not.toContain(marker);
