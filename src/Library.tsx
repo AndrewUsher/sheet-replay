@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { type Recipe, required } from "./engine";
-import { transact } from "./storage";
+import { save, transact } from "./storage";
 
 export function Library() {
   const [list, update] = useState<Recipe[]>([]);
@@ -17,6 +17,22 @@ export function Library() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+  async function manage(r: Recipe, action: string) {
+    try {
+      if (action === "Delete") {
+        if (!confirm("Delete " + r.name + "?")) return;
+        await transact("readwrite", (store) => store.delete(r.id));
+      } else {
+        const copy = action === "Duplicate";
+        const name = prompt("Recipe name", copy ? r.name + " copy" : r.name);
+        if (name === null) return;
+        await save({ ...r, id: copy ? crypto.randomUUID() : r.id, name });
+      }
+      await refresh();
+    } catch (e) {
+      fail(String(e));
+    }
+  }
   return (
     <section className="library">
       <h2>Saved recipes</h2>
@@ -30,6 +46,13 @@ export function Library() {
               {r.steps.length} steps · {new Date(r.updated).toLocaleString()}
             </small>
             <small>Requires {required(r.steps).join(", ")}</small>
+          </div>
+          <div>
+            {["Rename", "Duplicate", "Delete"].map((action) => (
+              <button key={action} type="button" onClick={() => manage(r, action)}>
+                {action}
+              </button>
+            ))}
           </div>
         </article>
       ))}
