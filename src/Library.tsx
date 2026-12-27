@@ -38,7 +38,14 @@ export function Library({ replay }: { replay: (recipe: Recipe) => void }) {
   return (
     <section className="library">
       <h2>Saved recipes</h2>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <div role="alert">
+          Local recipes unavailable. {error}. You can still edit and download CSVs.{" "}
+          <button type="button" onClick={refresh}>
+            Retry
+          </button>
+        </div>
+      )}
       {!list.length && !error && <p>Save steps from your first CSV to replay them here.</p>}
       {list.map((r) => (
         <article className="panel bar" key={r.id}>
