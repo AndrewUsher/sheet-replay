@@ -7,6 +7,10 @@ export function describe(s: Step) {
   switch (s.type) {
     case "Exclude":
       return "Exclude " + s.column + " = " + JSON.stringify(s.value);
+    case "Split":
+      return (
+        "Split " + s.column + " at " + JSON.stringify(s.delimiter) + " → " + s.left + ", " + s.right
+      );
     case "Rename":
       return "Rename " + s.column + " → " + s.to;
     default:
@@ -73,6 +77,15 @@ function Rule({
       <div className="choices">
         <button
           type="button"
+          aria-pressed={s.type === "Split"}
+          onClick={() =>
+            set({ ...base, type: "Split", delimiter: " ", left: "First name", right: "Last name" })
+          }
+        >
+          Split
+        </button>
+        <button
+          type="button"
           aria-pressed={s.type === "Exclude"}
           onClick={() => set({ ...base, type: "Exclude", value: "" })}
         >
@@ -129,6 +142,22 @@ function Rule({
           Exclude exact value
           <input value={s.value} onChange={(e) => set({ ...s, value: e.target.value })} />
         </label>
+      )}
+      {s.type === "Split" && (
+        <>
+          <label>
+            Delimiter
+            <input value={s.delimiter} onChange={(e) => set({ ...s, delimiter: e.target.value })} />
+          </label>
+          <label>
+            Left column
+            <input value={s.left} onChange={(e) => set({ ...s, left: e.target.value })} />
+          </label>
+          <label>
+            Right column
+            <input value={s.right} onChange={(e) => set({ ...s, right: e.target.value })} />
+          </label>
+        </>
       )}
       {preview.error ? (
         <p role="alert">{preview.error}</p>
