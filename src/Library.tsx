@@ -1,3 +1,4 @@
+import { ImportRecipe } from "./ImportRecipe";
 import { recipeJSON } from "./recipeJSON";
 import guide from "../docs/javascript.md?url";
 import { readRecipes } from "./readRecipes";
@@ -45,6 +46,7 @@ export function Library({ replay }: { replay: (recipe: Recipe) => void }) {
   return (
     <section className="library">
       <h2>Saved recipes</h2>
+      <ImportRecipe names={[...list, ...invalid].map((r) => r.name)} refresh={refresh} />
       {error && (
         <div role="alert">
           Local recipes unavailable. {error}. You can still edit and download CSVs.{" "}

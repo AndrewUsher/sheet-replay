@@ -3,7 +3,7 @@ import type { Recipe } from "./engine";
 
 const label = z.string().trim().min(1);
 const single = { id: label, column: label };
-const savedRecipe: z.ZodType<Recipe> = z.object({
+export const savedRecipe: z.ZodType<Recipe> = z.object({
   id: label,
   name: label,
   sourceHeaders: z.array(label).optional(),

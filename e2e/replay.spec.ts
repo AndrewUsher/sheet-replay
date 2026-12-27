@@ -4,7 +4,7 @@ import { parseCSV } from "../src/csv";
 
 async function createRecipe(page: Page) {
   await page.goto("/", { waitUntil: "networkidle" });
-  await page.locator("input[type=file]").setInputFiles("docs/demo/monday-1.csv");
+  await page.locator("input[accept*='.csv']").setInputFiles("docs/demo/monday-1.csv");
   const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
   await click("Cancelled");
   await click("Apply");
@@ -38,7 +38,7 @@ async function createRecipe(page: Page) {
 }
 test("one recipe cleans both Mondays", async ({ page }) => {
   await createRecipe(page);
-  await page.locator("input[type=file]").setInputFiles("docs/demo/monday-2.csv");
+  await page.locator("input[accept*='.csv']").setInputFiles("docs/demo/monday-2.csv");
   await expect(page.getByText(/Record 3 · Ordered on · TBC/)).toBeVisible();
   await page.getByRole("button", { name: "Before" }).click();
   await expect(page.getByText("4 · Excluded")).toBeVisible();
@@ -58,7 +58,7 @@ test("customer data stays in memory and offline", async ({ page, context }) => {
   page.on("request", (req) => requests.push(req.url() + " " + (req.postData() ?? "")));
   await page.goto("/", { waitUntil: "networkidle" });
   const choose = () =>
-    page.locator("input[type=file]").setInputFiles({
+    page.locator("input[accept*='.csv']").setInputFiles({
       name: "private.csv",
       mimeType: "text/csv",
       buffer: Buffer.from("Customer,Status\n" + marker + ",Open\nExample,Cancelled"),
@@ -101,7 +101,7 @@ test("blocked runs allow retry and all-cancelled results export headers only", a
   const second = readFileSync("docs/demo/monday-2.csv", "utf8");
   const upload = (data: string) =>
     page
-      .locator("input[type=file]")
+      .locator("input[accept*='.csv']")
       .setInputFiles({ name: "changed.csv", mimeType: "text/csv", buffer: Buffer.from(data) });
   const retry = () => page.getByRole("button", { name: "Choose another file" }).click();
   await upload(second);
@@ -145,4 +145,47 @@ test("closing the rule dialog respects the next keyboard action", async ({ page 
   await field.pressSequentially("Orders");
   await expect(field).toBeFocused();
   await expect(field).toHaveValue("Orders");
+});
+
+test("share JSON across browser profiles without overwriting another recipe", async ({
+  page,
+  browser,
+}) => {
+  await createRecipe(page);
+  await page.getByText("Cancel replay").click();
+  await page.getByText("Export recipe").click();
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download JSON" }).click();
+  const file = await pending;
+  expect(file.suggestedFilename()).toBe("Supplier orders.json");
+  const other = await browser.newPage();
+  try {
+    await other.goto(page.url(), { waitUntil: "networkidle" });
+    const click = (name: string) => other.getByRole("button", { name, exact: true }).click();
+    const upload = async (buffer: Buffer) => {
+      const chooser = other.waitForEvent("filechooser");
+      await click("Import recipe");
+      await (await chooser).setFiles({ name: "shared.json", mimeType: "application/json", buffer });
+    };
+    await upload(Buffer.from("broken"));
+    await expect(other.getByRole("alert")).toContainText("valid SheetReplay JSON");
+    const data = readFileSync(await file.path());
+    await upload(data);
+    await click("Save imported recipe");
+    await expect(other.getByText("Imported Supplier orders")).toBeVisible();
+    await upload(data);
+    await expect(other.getByLabel("Recipe name")).toHaveValue("Supplier orders (2)");
+    await click("Save imported recipe");
+    await expect(other.locator("article")).toHaveCount(2);
+    await other.reload();
+    await other
+      .locator("article")
+      .filter({ hasText: "Supplier orders (2)" })
+      .getByText("Replay", { exact: true })
+      .click();
+    await other.locator("input[accept*='.csv']").setInputFiles("docs/demo/monday-2.csv");
+    await expect(other.getByText(/Record 3 · Ordered on · TBC/)).toBeVisible();
+  } finally {
+    await other.close();
+  }
 });

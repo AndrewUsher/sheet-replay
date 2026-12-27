@@ -257,3 +257,10 @@ output {
   font-weight: 600;
   margin: 1rem 0;
 }
+.library .import {
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.library details {
+  max-width: 32rem;
+}

@@ -23,6 +23,12 @@ Open [localhost:3000](http://localhost:3000). Use one UTF-8 comma-separated file
 
 A missing input or conflicting output blocks Replay. Choose another file or edit the steps and save a copy. Columns absent from the original file are retained and flagged.
 
+## Share or restore a recipe
+
+Choose **Export recipe** on a saved recipe. **Download JSON** creates a backup that another SheetReplay user can import. **Download JavaScript** creates a module for use in scripts. Both contain rule settings, including headers and literal filter values.
+
+Under **Saved recipes**, choose **Import recipe**, select the JSON file, review the steps and choose **Save imported recipe**. Imports create independent copies. If the name is taken, SheetReplay suggests a numbered name.
+
 ## What stays on this device
 
 Closing the file or reloading clears the active workspace. Saved Recipes live in this browser profile’s IndexedDB for this site. They include source headers, settings and filter values. Review these before sharing an exported module. Clearing site data deletes Recipes. Downloaded files remain on disk.
