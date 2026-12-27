@@ -264,3 +264,18 @@ output {
 .library details {
   max-width: 32rem;
 }
+.import-entry {
+  border-top: 1px solid var(--line);
+  padding: 0.55rem 0;
+}
+.import-entry input[type="checkbox"] {
+  accent-color: var(--pine);
+  width: 1rem;
+  height: 1rem;
+  vertical-align: middle;
+  margin-right: 0.6rem;
+}
+.import-entry label:has(input[type="checkbox"]) {
+  font-weight: 650;
+  cursor: pointer;
+}

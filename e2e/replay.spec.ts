@@ -241,3 +241,33 @@ test("bulk backup restores independent copies and rolls back concurrent conflict
     await context.close();
   }
 });
+
+async function uploadRecipes(page: Page, names: string[], column = "Status") {
+  const recipes = names.map((name) => ({
+    version: 1,
+    name,
+    steps: [{ id: "1", type: "Trim", columns: [column] }],
+  }));
+  await page.getByLabel("Recipe JSON file").setInputFiles({
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ version: 1, recipes })),
+  });
+}
+test("choose individual recipes from a backup", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  await uploadRecipes(page, ["Orders", "Invoices", "Clients"]);
+  const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await click("Clear selection");
+  await expect(page.getByRole("button", { name: "Import 0 recipes" })).toBeDisabled();
+  await click("Select all");
+  await page.getByRole("checkbox", { name: "Invoices" }).uncheck();
+  await click("Import 2 recipes");
+  await expect(page.locator("article")).toHaveCount(2);
+  await page.reload();
+  await expect(page.locator("article")).toHaveCount(2);
+  expect((await page.locator("article strong").allTextContents()).sort()).toEqual([
+    "Clients",
+    "Orders",
+  ]);
+});

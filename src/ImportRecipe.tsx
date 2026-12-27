@@ -4,6 +4,7 @@ import { describe } from "./describe";
 import { required, type Recipe } from "./engine";
 import { importRecipes } from "./storage";
 
+type Entry = { recipe: Recipe; selected: boolean; original: string };
 export function ImportRecipe({
   names,
   refresh,
@@ -12,7 +13,7 @@ export function ImportRecipe({
   refresh: () => Promise<void>;
 }) {
   const picker = useRef<HTMLInputElement>(null);
-  const [draft, set] = useState<Recipe[]>();
+  const [draft, set] = useState<Entry[]>();
   const [error, fail] = useState("");
   const [message, notify] = useState("");
   const [busy, wait] = useState(false);
@@ -21,7 +22,13 @@ export function ImportRecipe({
     fail("");
     notify("");
     try {
-      set(importDrafts(await file.text(), names));
+      set(
+        importDrafts(await file.text(), names).map((recipe) => ({
+          recipe,
+          selected: true,
+          original: recipe.name,
+        })),
+      );
     } catch (e) {
       fail(String(e));
     } finally {
@@ -46,13 +53,17 @@ export function ImportRecipe({
       wait(false);
     }
   }
+  function edit(entry: Entry, changes: Partial<Entry>) {
+    set((current) => current?.map((item) => (item === entry ? { ...item, ...changes } : item)));
+  }
+  const included = (draft ?? []).filter((entry) => entry.selected).map((entry) => entry.recipe);
   const used = new Set(names);
-  const conflicts = draft?.map((recipe) => {
+  const conflicts = new Set<string>();
+  for (const recipe of included) {
     const name = recipe.name.trim();
-    const duplicate = used.has(name);
+    if (used.has(name)) conflicts.add(recipe.id);
     used.add(name);
-    return duplicate;
-  });
+  }
   const bulk = draft && draft.length > 1;
   return (
     <>
@@ -78,43 +89,76 @@ export function ImportRecipe({
           className="panel import"
           onSubmit={(e) => {
             e.preventDefault();
-            submit(draft);
+            submit(included);
           }}
         >
           <h3>
             {bulk ? "Review " + draft.length + " imported recipes" : "Review imported recipe"}
           </h3>
-          {draft.map((recipe, index) => (
-            <div key={recipe.id}>
-              <label>
-                Recipe name
-                <input
-                  required
-                  disabled={busy}
-                  value={recipe.name}
-                  onChange={(e) =>
-                    set(
-                      draft.map((item) =>
-                        item === recipe ? { ...item, name: e.target.value } : item,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              {conflicts?.[index] && (
-                <p role="alert">This name is already in use. Choose another name.</p>
-              )}
-              <details open={!bulk}>
-                <summary>{recipe.steps.length} steps · Review rules</summary>
-                <p>Required columns · {required(recipe.steps).join(", ")}</p>
-                <ol>
-                  {recipe.steps.map((s) => (
-                    <li key={s.id}>{describe(s)}</li>
-                  ))}
-                </ol>
-              </details>
+          {bulk && (
+            <div className="bar">
+              <strong>
+                {included.length} of {draft.length} selected
+              </strong>
+              <div>
+                {[true, false].map((selected) => (
+                  <button
+                    type="button"
+                    key={String(selected)}
+                    disabled={busy}
+                    onClick={() => set(draft.map((item) => ({ ...item, selected })))}
+                  >
+                    {selected ? "Select all" : "Clear selection"}
+                  </button>
+                ))}
+              </div>
             </div>
-          ))}
+          )}
+          {draft.map((entry) => {
+            const { recipe, selected, original } = entry;
+            return (
+              <div key={recipe.id} className="import-entry">
+                {bulk && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      disabled={busy}
+                      onChange={(e) => edit(entry, { selected: e.target.checked })}
+                    />
+                    {original}
+                  </label>
+                )}
+                {selected && (
+                  <>
+                    <label>
+                      Recipe name
+                      <input
+                        required
+                        disabled={busy}
+                        value={recipe.name}
+                        onChange={(e) =>
+                          edit(entry, { recipe: { ...recipe, name: e.target.value } })
+                        }
+                      />
+                    </label>
+                    {conflicts.has(recipe.id) && (
+                      <p role="alert">This name is already in use. Choose another name.</p>
+                    )}
+                  </>
+                )}
+                <details open={!bulk}>
+                  <summary>{recipe.steps.length} steps · Review rules</summary>
+                  <p>Required columns · {required(recipe.steps).join(", ")}</p>
+                  <ol>
+                    {recipe.steps.map((s) => (
+                      <li key={s.id}>{describe(s)}</li>
+                    ))}
+                  </ol>
+                </details>
+              </div>
+            );
+          })}
           <p>
             Save {bulk ? "new copies" : "a new copy"} in this browser, including column names and
             filter values. Existing recipes stay unchanged.
@@ -122,9 +166,15 @@ export function ImportRecipe({
           <button
             type="submit"
             className="primary"
-            disabled={busy || conflicts?.some(Boolean) || draft.some((r) => !r.name.trim())}
+            disabled={
+              busy || !included.length || !!conflicts.size || included.some((r) => !r.name.trim())
+            }
           >
-            {bulk ? "Import " + draft.length + " recipes" : "Save imported recipe"}
+            {bulk
+              ? included.length === 1
+                ? "Import 1 recipe"
+                : "Import " + included.length + " recipes"
+              : "Save imported recipe"}
           </button>
           <button
             type="button"
