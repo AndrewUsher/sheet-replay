@@ -73,3 +73,10 @@ test("strict dates preserve invalid and empty values", () => {
     "2026-03-04",
   );
 });
+test("explicit output order appends additional fields", () => {
+  const s: Step = { id: "1", type: "Reorder", columns: ["A", "B"] };
+  const r = execute("C,B,D,A\n3,2,4,1", s);
+  assert.deepEqual(r.extra, ["C", "D"]);
+  assert.deepEqual(r.rows, [["1", "2", "3", "4"]]);
+  assert.deepEqual(execute("A,B", s).headers, ["A", "B"]);
+});

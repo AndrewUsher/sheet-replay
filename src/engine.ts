@@ -33,6 +33,8 @@ export function run(input: Sheet, recipe: Pick<Recipe, "version" | "steps">): Re
   if (recipe.version !== 1) return { ...result, error: "Unsupported Recipe version" };
   const { error, broken, stages } = plan(result.headers, recipe.steps);
   if (error) return { ...result, error, broken };
+  const inputs = required(recipe.steps);
+  result.extra = input.headers.filter((h) => !inputs.includes(h));
   for (const { step: s, before, after } of stages) {
     let count = 0;
     const indices = after.map((name) => before.indexOf(name));
@@ -104,6 +106,7 @@ export function run(input: Sheet, recipe: Pick<Recipe, "version" | "steps">): Re
             return;
           }
           break;
+        case "Reorder":
         case "Remove":
           next = indices.map((j) => row[j]);
           count++;
