@@ -90,3 +90,38 @@ test("customer data stays in memory and offline", async ({ page, context }) => {
   expect(JSON.stringify(await context.storageState({ indexedDB: true }))).not.toContain(marker);
   expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain(marker);
 });
+
+test("blocked runs allow retry and all-cancelled results export headers only", async ({ page }) => {
+  await createRecipe(page);
+  const second = readFileSync("docs/demo/monday-2.csv", "utf8");
+  const upload = (data: string) =>
+    page
+      .locator("input[type=file]")
+      .setInputFiles({ name: "changed.csv", mimeType: "text/csv", buffer: Buffer.from(data) });
+  const retry = () => page.getByRole("button", { name: "Choose another file" }).click();
+  await upload(second);
+  await expect(page.getByRole("button", { name: "Download with warnings" })).toBeVisible();
+  for (const [data, reason] of [
+    [second.replace("Order Date", "Date"), "Missing column Order Date"],
+    [
+      second
+        .trim()
+        .split("\n")
+        .map((line, i) => line + (i ? ",x" : ",Last name"))
+        .join("\n"),
+      "Duplicate column Last name",
+    ],
+  ]) {
+    await retry();
+    await upload(data);
+    await expect(page.getByRole("alert")).toContainText(reason);
+    await expect(page.getByRole("button", { name: /Download/ })).toHaveCount(0);
+  }
+  await retry();
+  await upload(second.replaceAll("Open", "Cancelled"));
+  await expect(page.getByText(/excluded the last rows/)).toBeVisible();
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download headers only" }).click();
+  const csv = readFileSync(await (await pending).path(), "utf8");
+  expect(csv).toBe(readFileSync("docs/demo/expected.csv", "utf8").split("\n")[0]);
+});
