@@ -74,7 +74,21 @@ export function Grid({
               <tr key={r.id}>
                 <th scope="row">{sheet.records[r.index]}</th>
                 {r.getVisibleCells().map((c) => (
-                  <td key={c.id}>{c.getValue<string>()}</td>
+                  <td key={c.id}>
+                    {action ? (
+                      <button
+                        type="button"
+                        className="cell"
+                        onClick={() =>
+                          action(sheet.headers[Number(c.column.id)], c.getValue<string>())
+                        }
+                      >
+                        {c.getValue<string>() || "∅"}
+                      </button>
+                    ) : (
+                      c.getValue<string>()
+                    )}
+                  </td>
                 ))}
               </tr>
             ))}

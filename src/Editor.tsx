@@ -5,6 +5,8 @@ import type { Sheet } from "./csv";
 
 export function describe(s: Step) {
   switch (s.type) {
+    case "Exclude":
+      return "Exclude " + s.column + " = " + JSON.stringify(s.value);
     case "Rename":
       return "Rename " + s.column + " → " + s.to;
     default:
@@ -15,7 +17,9 @@ export function Editor({ sheet }: { sheet: Sheet }) {
   const [steps, change] = useState<Step[]>([]);
   const [draft, set] = useState<Step>();
   const output = useMemo(() => run(sheet, { version: 1, steps }), [sheet, steps]);
-  function action(column: string) {
+  function action(column: string, value?: string) {
+    if (value !== undefined)
+      return set({ type: "Exclude", column, value, id: crypto.randomUUID() });
     set({ type: "Rename", column, to: column, id: crypto.randomUUID() });
   }
   return (
@@ -67,6 +71,13 @@ function Rule({
     <dialog ref={dialog} onCancel={close} aria-label="Configure step">
       <h2>{column}</h2>
       <div className="choices">
+        <button
+          type="button"
+          aria-pressed={s.type === "Exclude"}
+          onClick={() => set({ ...base, type: "Exclude", value: "" })}
+        >
+          Exclude
+        </button>
         {(["Remove", "Trim"] as const).map((type) => (
           <button
             type="button"
@@ -112,6 +123,12 @@ function Rule({
             </label>
           ))}
         </fieldset>
+      )}
+      {s.type === "Exclude" && (
+        <label>
+          Exclude exact value
+          <input value={s.value} onChange={(e) => set({ ...s, value: e.target.value })} />
+        </label>
       )}
       {preview.error ? (
         <p role="alert">{preview.error}</p>

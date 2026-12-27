@@ -207,3 +207,14 @@ thead button {
     grid-template-columns: 1fr;
   }
 }
+.cell {
+  font: inherit;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  white-space: pre;
+  background: transparent;
+}
+.cell:hover {
+  text-decoration: underline;
+}
