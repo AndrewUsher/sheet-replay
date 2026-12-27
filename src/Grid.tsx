@@ -62,7 +62,12 @@ export function Grid({
               {sheet.headers.map((h) => (
                 <th key={h}>
                   {action ? (
-                    <button type="button" aria-label={h} onClick={() => action(h)}>
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      aria-label={h}
+                      onClick={() => action(h)}
+                    >
                       {h} ▾
                     </button>
                   ) : (
@@ -85,6 +90,12 @@ export function Grid({
                       <button
                         type="button"
                         className="cell"
+                        aria-haspopup="dialog"
+                        title={
+                          "Exclude rows matching this " +
+                          sheet.headers[Number(c.column.id)] +
+                          " value"
+                        }
                         onClick={() =>
                           action(sheet.headers[Number(c.column.id)], c.getValue<string>())
                         }

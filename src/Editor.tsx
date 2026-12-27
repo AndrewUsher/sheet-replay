@@ -151,7 +151,17 @@ function Rule({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    dialog.current?.showModal();
+    const trigger = document.activeElement;
+    const modal = dialog.current;
+    modal?.showModal();
+    modal?.querySelector<HTMLButtonElement>("[aria-pressed=true]")?.focus();
+    return () => {
+      modal?.close();
+      requestAnimationFrame(() => {
+        if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+        else document.querySelector<HTMLButtonElement>("thead button,aside button")?.focus();
+      });
+    };
   }, []);
   const [s, set] = useState(initial);
   const column = "column" in initial ? initial.column : initial.columns[0];
@@ -171,7 +181,25 @@ function Rule({
           </select>
         </label>
       )}
-      <div className="choices">
+      <div
+        className="choices"
+        role="toolbar"
+        aria-label="Step type"
+        onKeyDown={(event) => {
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+          const items = Array.from(event.currentTarget.querySelectorAll("button"));
+          const i = items.findIndex((item) => item === event.target);
+          const offset = event.key === "ArrowRight" ? 1 : -1;
+          event.preventDefault();
+          items[
+            event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? items.length - 1
+                : (i + offset + items.length) % items.length
+          ].focus();
+        }}
+      >
         <button
           type="button"
           aria-pressed={s.type === "Reorder"}

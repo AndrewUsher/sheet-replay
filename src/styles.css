@@ -240,3 +240,11 @@ summary {
   cursor: pointer;
   font-weight: 600;
 }
+:focus-visible {
+  outline: 3px solid #3164c1;
+  outline-offset: 2px;
+}
+.cell:focus-visible,
+thead button:focus-visible {
+  border-radius: 2px;
+}
