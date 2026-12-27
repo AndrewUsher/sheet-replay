@@ -1,3 +1,4 @@
+import { Library } from "../Library";
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { FileUp, ShieldCheck, Sheet as Logo } from "lucide-react";
@@ -74,6 +75,7 @@ function Home() {
             </button>
             {error && <p role="alert">{error}</p>}
           </section>
+          <Library />
         </div>
       )}
     </main>

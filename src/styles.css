@@ -218,3 +218,13 @@ thead button {
 .cell:hover {
   text-decoration: underline;
 }
+.library {
+  margin-top: 2rem;
+}
+.library article {
+  margin: 0.7rem 0;
+  overflow-wrap: anywhere;
+}
+.library strong {
+  font-size: 17px;
+}
