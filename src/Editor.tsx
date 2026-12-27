@@ -1,3 +1,4 @@
+import { useDraft } from "./useDraft";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { Grid } from "./Grid";
 import { run, type Step } from "./engine";
@@ -20,7 +21,7 @@ export function describe(s: Step) {
   }
 }
 export function Editor({ sheet }: { sheet: Sheet }) {
-  const [steps, change] = useState<Step[]>([]);
+  const { steps, change, move, undo, redo } = useDraft([]);
   const [draft, set] = useState<Step>();
   const index = steps.findIndex((s) => s.id === draft?.id);
   const evaluate = (list: Step[]) => run(sheet, { version: 1, steps: list });
@@ -39,6 +40,12 @@ export function Editor({ sheet }: { sheet: Sheet }) {
       <Grid sheet={output} action={result.error ? undefined : action} />
       <aside className="panel">
         <h2>Recipe steps</h2>
+        <button type="button" disabled={!undo} onClick={undo}>
+          Undo
+        </button>
+        <button type="button" disabled={!redo} onClick={redo}>
+          Redo
+        </button>
         {result.error && <p role="alert">{result.error}. Showing last valid preview.</p>}
         <button
           type="button"
@@ -54,6 +61,17 @@ export function Editor({ sheet }: { sheet: Sheet }) {
             return (
               <li key={s.id}>
                 <strong>{describe(s)}</strong>
+                {[-1, 1].map((d) => (
+                  <button
+                    type="button"
+                    key={d}
+                    disabled={!steps[i + d]}
+                    aria-label={(d < 0 ? "Move up step " : "Move down step ") + (i + 1)}
+                    onClick={() => move(i, d)}
+                  >
+                    {d < 0 ? "↑" : "↓"}
+                  </button>
+                ))}
                 <small>
                   {pending
                     ? "Pending"
