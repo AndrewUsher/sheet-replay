@@ -51,3 +51,42 @@ test("one recipe cleans both Mondays", async ({ page }) => {
     parseCSV(readFileSync("docs/demo/expected.csv", "utf8")),
   );
 });
+
+test("customer data stays in memory and offline", async ({ page, context }) => {
+  const marker = crypto.randomUUID();
+  const requests: string[] = [];
+  page.on("request", (req) => requests.push(req.url() + " " + (req.postData() ?? "")));
+  await page.goto("/", { waitUntil: "networkidle" });
+  const choose = () =>
+    page.locator("input[type=file]").setInputFiles({
+      name: "private.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("Customer,Status\n" + marker + ",Open\nExample,Cancelled"),
+    });
+  const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await choose();
+  await click("Cancelled");
+  await click("Apply");
+  await click("Save recipe");
+  await page.getByLabel("Recipe name").fill("Local only");
+  await click("Save locally");
+  await expect(page.getByText("Saved Local only")).toBeVisible();
+  await click("Close file");
+  await click("Replay");
+  await choose();
+  const download = page.waitForEvent("download");
+  await click("Download CSV");
+  expect(readFileSync(await (await download).path(), "utf8")).toContain(marker);
+  await click("Close file");
+  await page.getByText("Export JavaScript").click();
+  const js = page.waitForEvent("download");
+  await click("Download JavaScript");
+  expect(readFileSync(await (await js).path(), "utf8")).not.toContain(marker);
+  await page.reload();
+  await expect(page.getByText("Local only", { exact: true })).toBeVisible();
+  await expect(page.getByText(marker)).toHaveCount(0);
+  expect(requests.join(" ")).not.toContain(marker);
+  for (const request of requests) expect(request).toMatch(/^http:\/\/127\.0\.0\.1:4174\//);
+  expect(JSON.stringify(await context.storageState({ indexedDB: true }))).not.toContain(marker);
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain(marker);
+});
