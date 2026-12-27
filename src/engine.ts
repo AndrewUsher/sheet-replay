@@ -21,6 +21,14 @@ export function run(input:Sheet,recipe:Pick<Recipe,"version"|"steps">):Result{
  const record=result.records[i]
  let next=row
  switch(s.type){
+ case "Split":{
+ const j=before.indexOf(s.column),value=row[j],at=value.indexOf(s.delimiter)
+ const valid=at>0&&at+s.delimiter.length<value.length
+ if(valid)count++
+ else if(value)result.warnings.push({record,column:s.column,value,reason:"Expected two parts",step:result.counts.length+1})
+ next=[...row.slice(0,j),valid?value.slice(0,at):value,valid?value.slice(at+s.delimiter.length):"",...row.slice(j+1)]
+ break
+ }
  case "Trim":
  next=row.map((v,j)=>s.columns.includes(before[j])?v.trim():v)
  if(next.some((v,j)=>v!==row[j]))count++

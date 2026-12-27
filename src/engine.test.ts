@@ -31,3 +31,10 @@ test("trim before exact exclusion",()=>{
  assert.deepEqual(execute(text,a,b).rows,[["c"],["A  B"]])
  assert.deepEqual(execute(text,b,a).records,[2,3,4])
 })
+test("split once, preserve incomplete values",()=>{
+ const s:Step={id:"1",type:"Split",column:"X",delimiter:" ",left:"First",right:"Last"}
+ const r=execute("X,Y\nMary van Buren,1\nCher,2\n,3\nLee ,4",s)
+ assert.deepEqual(r.rows,[["Mary","van Buren","1"],["Cher","","2"],["","","3"],["Lee ","","4"]])
+ assert.equal(r.warnings.length,2)
+ assert.ok(execute("X,Last",s).error)
+})
