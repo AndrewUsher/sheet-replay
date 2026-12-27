@@ -5,8 +5,10 @@ import type { Sheet } from "./csv";
 export function Grid({
   sheet,
   action,
+  kept,
 }: {
   sheet: Sheet;
+  kept?: Set<number>;
   action?: (column: string, value?: string) => void;
 }) {
   const columns = useMemo(
@@ -72,7 +74,10 @@ export function Grid({
           <tbody>
             {table.getRowModel().rows.map((r) => (
               <tr key={r.id}>
-                <th scope="row">{sheet.records[r.index]}</th>
+                <th scope="row">
+                  {sheet.records[r.index]}
+                  {kept && !kept.has(sheet.records[r.index]) ? " · Excluded" : ""}
+                </th>
                 {r.getVisibleCells().map((c) => (
                   <td key={c.id}>
                     {action ? (

@@ -15,6 +15,8 @@ export function Replay({
 }) {
   const result = useMemo(() => run(sheet, recipe), [sheet, recipe]);
   const [editing, edit] = useState(false);
+  const [before, show] = useState(false);
+  const kept = useMemo(() => new Set(result.records), [result]);
   if (editing) return <Editor sheet={sheet} original={recipe} />;
   return (
     <section>
@@ -36,7 +38,13 @@ export function Replay({
           </p>
           {result.extra.length > 0 && <p>Additional columns · {result.extra.join(", ")}</p>}
           <Review recipe={recipe} result={result} />
-          <Grid sheet={result} />
+          <button type="button" aria-pressed={before} onClick={() => show(true)}>
+            Before
+          </button>
+          <button type="button" aria-pressed={!before} onClick={() => show(false)}>
+            After
+          </button>
+          <Grid sheet={before ? sheet : result} kept={before ? kept : undefined} />
         </>
       )}
     </section>
