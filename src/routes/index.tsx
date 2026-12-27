@@ -1,5 +1,33 @@
-import { createFileRoute } from '@tanstack/react-router'
-export const Route = createFileRoute('/')({ component: Home })
-function Home() {
- return <main><h1>SheetReplay</h1><p>Clean a CSV once and reuse the steps every week.</p><p>Files stay in this browser.</p></main>
+import {createFileRoute} from "@tanstack/react-router"
+import {useRef,useState} from "react"
+import {FileUp,ShieldCheck,Sheet as Logo} from "lucide-react"
+import sample from "../../docs/demo/monday-1.csv?raw"
+import {parseCSV,type Sheet} from "../csv"
+import {Grid} from "../Grid"
+
+export const Route = createFileRoute("/")({component:Home})
+function Home(){
+ const [file,setFile]=useState<{name:string,sheet:Sheet}>()
+ const [error,setError]=useState("")
+ const input=useRef<HTMLInputElement>(null)
+ async function open(f?:File){
+ if(!f)return
+ try{
+ const sheet=parseCSV(new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer()))
+ setFile({name:f.name,sheet})
+ setError("")
+ }catch(e){setError(String(e))}
+ }
+ return <main>
+ <header><strong><Logo size={26}/> SheetReplay</strong><small><ShieldCheck size={17}/> Files stay in this browser</small></header>
+ {file?<><h1>{file.name}</h1><Grid sheet={file.sheet}/></>:<div className="home">
+ <h1>Clean a CSV once.<br/>Replay it every week.</h1>
+ <div className="drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();open(e.dataTransfer.files[0])}}>
+ <FileUp size={36}/><h2>Drop a CSV here</h2><p>One UTF-8 file with column headers</p>
+ <input hidden ref={input} type="file" accept=".csv,text/csv" onChange={e=>{open(e.target.files?.[0]);e.target.value=""}}/>
+ <button className="primary" onClick={()=>input.current?.click()}>Choose CSV</button>
+ <button onClick={()=>open(new File([sample],"monday-1.csv"))}>Try sample</button>
+ {error&&<p role="alert">{error}</p>}</div>
+ </div>}
+ </main>
 }
