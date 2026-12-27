@@ -80,3 +80,18 @@ test("explicit output order appends additional fields", () => {
   assert.deepEqual(r.rows, [["1", "2", "3", "4"]]);
   assert.deepEqual(execute("A,B", s).headers, ["A", "B"]);
 });
+import { orders, fixture } from "./fixtures";
+test("the same seven Steps clean both Mondays", () => {
+  const first = run(fixture("monday-1"), orders);
+  assert.equal(first.rows.length, 2);
+  assert.equal(first.rows[0][3], "2026-04-03");
+  const second = run(fixture("monday-2"), orders),
+    expected = fixture("expected");
+  assert.deepEqual(second.rows, expected.rows);
+  assert.deepEqual(second.headers, expected.headers);
+  assert.deepEqual(second.records, [2, 3, 5]);
+  assert.deepEqual(
+    second.warnings.map((w) => w.value),
+    ["TBC"],
+  );
+});
