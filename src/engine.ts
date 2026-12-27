@@ -21,6 +21,13 @@ export function run(input:Sheet,recipe:Pick<Recipe,"version"|"steps">):Result{
  const record=result.records[i]
  let next=row
  switch(s.type){
+ case "Trim":
+ next=row.map((v,j)=>s.columns.includes(before[j])?v.trim():v)
+ if(next.some((v,j)=>v!==row[j]))count++
+ break
+ case "Exclude":
+ if(row[before.indexOf(s.column)]===s.value){count++;return}
+ break
  case "Remove":next=indices.map(j=>row[j]);count++;break
  case "Rename":count++;break
  }

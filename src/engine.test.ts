@@ -25,3 +25,9 @@ test("remove and rename preserve surviving values",()=>{
  assert.ok(execute("A,B,C",...steps).error)
  assert.ok(execute("C,Z",steps[1]).error)
 })
+test("trim before exact exclusion",()=>{
+ const a:Step={id:"1",type:"Trim",columns:["X"]},b:Step={id:"2",type:"Exclude",column:"X",value:"C"}
+ const text="X\n C \nc\n A  B "
+ assert.deepEqual(execute(text,a,b).rows,[["c"],["A  B"]])
+ assert.deepEqual(execute(text,b,a).records,[2,3,4])
+})
