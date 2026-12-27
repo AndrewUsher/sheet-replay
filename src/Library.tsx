@@ -53,7 +53,11 @@ export function Library({ replay }: { replay: (recipe: Recipe) => void }) {
       >
         Export all recipes
       </button>
-      <ImportRecipe names={[...list, ...invalid].map((r) => r.name)} refresh={refresh} />
+      <ImportRecipe
+        library={list}
+        names={[...list, ...invalid].map((r) => r.name)}
+        refresh={refresh}
+      />
       {!!list.length && (
         <small>JSON backups include headers and filter values. Review before sharing.</small>
       )}

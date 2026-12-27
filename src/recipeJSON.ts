@@ -57,7 +57,7 @@ export function importDrafts(text: string, names: string[]) {
       let name = recipe.name;
       for (let i = 2; used.has(name); i++) name = recipe.name + " (" + i + ")";
       used.add(name);
-      return { ...recipe, name };
+      return { recipe: { ...recipe, name }, original: recipe.name };
     } catch (error) {
       throw Error(
         "Recipe " + (index + 1) + ": " + (error instanceof Error ? error.message : String(error)),

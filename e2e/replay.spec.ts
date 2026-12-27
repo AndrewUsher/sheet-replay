@@ -271,3 +271,54 @@ test("choose individual recipes from a backup", async ({ page }) => {
     "Orders",
   ]);
 });
+
+test("mix skip, replace, keep both and unchecked recipes in one import", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  const names = ["Orders", "Clients", "Invoices"];
+  await uploadRecipes(page, names);
+  await click("Import 3 recipes");
+  await expect(page.locator("article")).toHaveCount(3);
+  await uploadRecipes(page, [...names, "Unchecked", "New"], "Date");
+  await page.getByRole("checkbox", { name: "Unchecked" }).uncheck();
+  await page.getByLabel("Conflict for Orders").selectOption({ label: "Skip" });
+  await page.getByLabel("Conflict for Clients").selectOption({ label: "Replace" });
+  await expect(page.getByLabel("Conflict for Invoices")).toHaveValue("keep");
+  await expect(page.getByText("2 new · 1 to replace · 2 skipped")).toBeVisible();
+  await click("Import 3 recipes");
+  await expect(page.locator("article")).toHaveCount(5);
+  await page.reload();
+  for (const [name, column] of [
+    ["Orders", "Status"],
+    ["Clients", "Date"],
+    ["Invoices", "Status"],
+    ["Invoices (2)", "Date"],
+    ["New", "Date"],
+  ]) {
+    await expect(
+      page.locator("article").filter({ has: page.getByText(name, { exact: true }) }),
+    ).toContainText("Requires " + column);
+  }
+  await expect(page.locator("article")).toHaveCount(5);
+});
+
+test("changing a replacement target in another tab rolls back new entries", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  await uploadRecipes(page, ["Original"]);
+  await page.getByText("Save imported recipe").click();
+  await expect(page.locator("article")).toHaveCount(1);
+  await uploadRecipes(page, ["New", "Original"], "Date");
+  await page.getByLabel("Conflict for Original").selectOption("replace");
+  const tab = await context.newPage();
+  await tab.goto(page.url(), { waitUntil: "networkidle" });
+  tab.once("dialog", (d) => d.accept("Renamed"));
+  await tab.getByRole("button", { name: "Rename" }).click();
+  await expect(tab.locator("article strong")).toHaveText("Renamed");
+  await page.getByText("Import 2 recipes").click();
+  await expect(page.getByRole("alert")).toContainText("Nothing was imported");
+  await page.reload();
+  await expect(page.locator("article strong")).toHaveText("Renamed");
+});

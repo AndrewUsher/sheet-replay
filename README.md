@@ -27,9 +27,9 @@ A missing input or conflicting output blocks Replay. Choose another file or edit
 
 Choose **Export recipe** on a saved recipe. **Download JSON** creates a backup that another SheetReplay user can import. **Download JavaScript** creates a module for use in scripts. Both contain rule settings, including headers and literal filter values.
 
-Under **Saved recipes**, choose **Import recipe**, select the JSON file, review the steps and choose **Save imported recipe**. Imports create independent copies. If the name is taken, SheetReplay suggests a numbered name.
+Under **Saved recipes**, choose **Import recipe**, select the JSON file, review the steps and choose **Save imported recipe**. When a name matches a saved recipe, **Keep both** suggests a numbered copy by default. Choose **Skip** to leave it out or **Replace** to overwrite the saved steps when you submit.
 
-Choose **Export all recipes** for a single JSON backup of every readable recipe. Use **Import recipe** to open that backup, review the suggested names and steps, then save the entire batch. If any entry fails validation or storage, nothing is imported. Damaged or incompatible library entries are excluded from export.
+Choose **Export all recipes** for a single JSON backup of every readable recipe. Use **Import recipe** to open that backup, select the recipes you want, review the names and steps, then save the selection together. Use **Clear selection** to start with none checked or **Select all** to restore all checkboxes. If any entry fails validation or storage, nothing is imported. Damaged or incompatible library entries are excluded from export.
 
 ## What stays on this device
 

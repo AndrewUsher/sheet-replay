@@ -4,11 +4,20 @@ import { describe } from "./describe";
 import { required, type Recipe } from "./engine";
 import { importRecipes } from "./storage";
 
-type Entry = { recipe: Recipe; selected: boolean; original: string };
+type Choice = "keep" | "skip" | "replace";
+type Entry = {
+  choice: Choice;
+  target?: Recipe;
+  recipe: Recipe;
+  selected: boolean;
+  original: string;
+};
 export function ImportRecipe({
+  library,
   names,
   refresh,
 }: {
+  library: Recipe[];
   names: string[];
   refresh: () => Promise<void>;
 }) {
@@ -23,10 +32,12 @@ export function ImportRecipe({
     notify("");
     try {
       set(
-        importDrafts(await file.text(), names).map((recipe) => ({
+        importDrafts(await file.text(), names).map(({ recipe, original }) => ({
           recipe,
+          original,
+          choice: "keep",
+          target: library.find((r) => r.name === original),
           selected: true,
-          original: recipe.name,
         })),
       );
     } catch (e) {
@@ -39,7 +50,7 @@ export function ImportRecipe({
     wait(true);
     fail("");
     try {
-      await importRecipes(recipes);
+      await importRecipes(recipes, replacements);
       await refresh();
       set(undefined);
       notify(
@@ -56,12 +67,25 @@ export function ImportRecipe({
   function edit(entry: Entry, changes: Partial<Entry>) {
     set((current) => current?.map((item) => (item === entry ? { ...item, ...changes } : item)));
   }
-  const included = (draft ?? []).filter((entry) => entry.selected).map((entry) => entry.recipe);
+  const selectedEntries = (draft ?? []).filter((entry) => entry.selected);
+  const replacements = new Map<string, Recipe>();
+  const included: Recipe[] = [];
+  for (const { choice, recipe, target } of selectedEntries) {
+    if (choice === "skip") continue;
+    if (choice === "replace" && target) {
+      replacements.set(recipe.id, target);
+      included.push({ ...recipe, name: target.name });
+    } else included.push(recipe);
+  }
   const used = new Set(names);
+  const replacing = new Set<string>();
   const conflicts = new Set<string>();
   for (const recipe of included) {
     const name = recipe.name.trim();
-    if (used.has(name)) conflicts.add(recipe.id);
+    if (replacements.has(recipe.id)) {
+      if (replacing.has(name)) conflicts.add(recipe.id);
+      replacing.add(name);
+    } else if (used.has(name)) conflicts.add(recipe.id);
     used.add(name);
   }
   const bulk = draft && draft.length > 1;
@@ -98,7 +122,7 @@ export function ImportRecipe({
           {bulk && (
             <div className="bar">
               <strong>
-                {included.length} of {draft.length} selected
+                {selectedEntries.length} of {draft.length} selected
               </strong>
               <div>
                 {[true, false].map((selected) => (
@@ -115,7 +139,7 @@ export function ImportRecipe({
             </div>
           )}
           {draft.map((entry) => {
-            const { recipe, selected, original } = entry;
+            const { recipe, selected, original, choice, target } = entry;
             return (
               <div key={recipe.id} className="import-entry">
                 {bulk && (
@@ -129,23 +153,43 @@ export function ImportRecipe({
                     {original}
                   </label>
                 )}
-                {selected && (
-                  <>
-                    <label>
-                      Recipe name
-                      <input
-                        required
-                        disabled={busy}
-                        value={recipe.name}
-                        onChange={(e) =>
-                          edit(entry, { recipe: { ...recipe, name: e.target.value } })
-                        }
-                      />
-                    </label>
-                    {conflicts.has(recipe.id) && (
-                      <p role="alert">This name is already in use. Choose another name.</p>
-                    )}
-                  </>
+                {selected && target && (
+                  <label>
+                    Already saved · {original}
+                    <select
+                      aria-label={"Conflict for " + original}
+                      disabled={busy}
+                      value={choice}
+                      onChange={(e) => edit(entry, { choice: e.target.value as Choice })}
+                    >
+                      <option value="keep">Keep both</option>
+                      <option value="skip">Skip</option>
+                      <option value="replace">Replace</option>
+                    </select>
+                  </label>
+                )}
+                {selected && choice === "keep" && (
+                  <label>
+                    Recipe name
+                    <input
+                      required
+                      disabled={busy}
+                      value={recipe.name}
+                      onChange={(e) => edit(entry, { recipe: { ...recipe, name: e.target.value } })}
+                    />
+                  </label>
+                )}
+                {selected && choice === "replace" && (
+                  <p>
+                    Replace the saved steps in <strong>{original}</strong> with the steps below.
+                  </p>
+                )}
+                {conflicts.has(recipe.id) && (
+                  <p role="alert">
+                    {choice === "replace"
+                      ? "Only one entry can replace this recipe."
+                      : "This name is already in use. Choose another name."}
+                  </p>
                 )}
                 <details open={!bulk}>
                   <summary>{recipe.steps.length} steps · Review rules</summary>
@@ -159,9 +203,15 @@ export function ImportRecipe({
               </div>
             );
           })}
+          <p aria-live="polite">
+            {included.length - replacements.size} new · {replacements.size} to replace ·{" "}
+            {draft.length - included.length} skipped
+          </p>
           <p>
-            Save {bulk ? "new copies" : "a new copy"} in this browser, including column names and
-            filter values. Existing recipes stay unchanged.
+            Recipes include column names and filter values.{" "}
+            {replacements.size > 0
+              ? "Replacing saved steps cannot be undone."
+              : "Existing recipes stay unchanged."}
           </p>
           <button
             type="submit"

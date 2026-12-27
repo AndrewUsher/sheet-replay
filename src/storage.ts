@@ -36,21 +36,40 @@ export async function save(recipe: Recipe) {
   return saved;
 }
 
-// Use add rather than put so a conflict aborts the entire import.
-export async function importRecipes(recipes: Recipe[]) {
+// Check the reviewed identity and revision inside the same transaction as the writes.
+export async function importRecipes(recipes: Recipe[], replacements: ReadonlyMap<string, Recipe>) {
   const updated = Date.now();
   const copies = recipes.map((r) => ({ ...r, name: r.name.trim(), updated }));
   if (!copies.length || copies.some((r) => !r.name || !r.steps.length))
     throw Error("Each recipe needs a name and steps.");
-  await transact("readwrite", (store) => {
-    try {
-      const [first, ...rest] = copies;
-      const request = store.add(first);
-      for (const copy of rest) store.add(copy);
+  let stale = false;
+  try {
+    await transact("readwrite", (store) => {
+      const request = store.getAll();
+      request.onsuccess = () => {
+        const existing = new Map(request.result.map((r: Recipe) => [r.id, r]));
+        for (const copy of copies) {
+          const target = replacements.get(copy.id);
+          if (!target) {
+            store.add(copy);
+            continue;
+          }
+          const current = existing.get(target.id);
+          if (!current || current.updated !== target.updated || current.name !== copy.name) {
+            stale = true;
+            store.transaction.abort();
+            return;
+          }
+          store.put({ ...copy, id: target.id });
+        }
+      };
       return request;
-    } catch (error) {
-      store.transaction.abort();
-      throw error;
-    }
-  });
+    });
+  } catch (e) {
+    if (stale)
+      throw Error(
+        "A recipe changed during review. Reload the library and reopen your backup. Nothing was imported.",
+      );
+    throw e;
+  }
 }
