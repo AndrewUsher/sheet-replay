@@ -11,5 +11,46 @@ export type Result=Sheet&{warnings:Warning[],counts:number[],extra:string[],erro
 export function run(input:Sheet,recipe:Pick<Recipe,"version"|"steps">):Result{
  const result:Result={headers:input.headers.slice(),rows:input.rows.map(r=>r.slice()),records:input.records.slice(),counts:[],warnings:[],extra:[]}
  if(recipe.version!==1)return {...result,error:"Unsupported Recipe version"}
+ const {error,broken}=plan(result.headers,recipe.steps)
+ if(error)return {...result,error,broken}
  return result
+}
+
+export function required(steps:Step[]){
+ const generated=new Set<string>(), inputs=new Set<string>()
+ for(const s of steps){
+ for(const name of "columns" in s?s.columns:[s.column]) if(!generated.has(name))inputs.add(name)
+ if(s.type==="Rename")generated.add(s.to)
+ if(s.type==="Split"){generated.add(s.left);generated.add(s.right)}
+ }
+ return [...inputs]
+}
+
+export function plan(source:string[],steps:Step[]){
+ let headers=source.slice()
+ const stages:{step:Step,before:string[],after:string[]}[]=[]
+ for(const [i,s] of steps.entries()){
+ const names="columns" in s?s.columns:[s.column]
+ const fail=(message:string)=>({stages,error:"Step "+(i+1)+" ("+s.type+"): "+message,broken:i})
+ if(!names.length||new Set(names).size!==names.length)return fail("Select distinct columns")
+ for(const name of names)if(!headers.includes(name))return fail("Missing column "+name)
+ const before=headers
+ switch(s.type){
+ case "Remove":headers=before.filter(h=>!s.columns.includes(h));break
+ case "Rename":headers=before.map(h=>h===s.column?s.to:h);break
+ case "Split":
+ if(!s.delimiter)return fail("Enter a delimiter")
+ headers=before.flatMap(h=>h===s.column?[s.left,s.right]:[h]);break
+ case "Reorder":headers=[...s.columns,...before.filter(h=>!s.columns.includes(h))];break
+ case "Trim":case "Exclude":case "Date":break
+ default:return fail("Unsupported rule")
+ }
+ if(!headers.length)return fail("Keep at least one column")
+ for(const h of headers){
+ if(!h.trim()||h.trim()!==h)return fail("Enter a name without surrounding spaces")
+ if(headers.indexOf(h)!==headers.lastIndexOf(h))return fail("Duplicate column "+h)
+ }
+ stages.push({step:s,before,after:headers})
+ }
+ return {stages,error:undefined,broken:undefined}
 }
