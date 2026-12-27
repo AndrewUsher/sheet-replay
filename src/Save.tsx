@@ -1,14 +1,31 @@
 import { useState } from "react";
 import { required, type Recipe, type Step } from "./engine";
 import { save } from "./storage";
-export function Save({ steps, onSave }: { steps: Step[]; onSave: (recipe: Recipe) => void }) {
-  const [name, setName] = useState("");
+export function Save({
+  steps,
+  onSave,
+  original,
+}: {
+  original?: Recipe;
+  steps: Step[];
+  onSave: (recipe: Recipe) => void;
+}) {
+  const [name, setName] = useState(original ? original.name + " copy" : "");
+  const [overwrite, update] = useState(false);
   const [error, fail] = useState("");
   const [pending, wait] = useState(false);
   async function submit() {
     wait(true);
     try {
-      onSave(await save({ id: crypto.randomUUID(), version: 1, name, steps, updated: 0 }));
+      onSave(
+        await save({
+          id: overwrite && original ? original.id : crypto.randomUUID(),
+          version: 1,
+          name: overwrite && original ? original.name : name,
+          steps,
+          updated: 0,
+        }),
+      );
     } catch (e) {
       fail("Could not save. " + String(e));
     } finally {
@@ -24,16 +41,27 @@ export function Save({ steps, onSave }: { steps: Step[]; onSave: (recipe: Recipe
     >
       <label>
         Recipe name
-        <input required value={name} onChange={(e) => setName(e.target.value)} />
+        <input
+          disabled={overwrite}
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
       </label>
+      {original && (
+        <label>
+          <input type="checkbox" checked={overwrite} onChange={(e) => update(e.target.checked)} />
+          Update original · {original.name}
+        </label>
+      )}
       <p>Required columns · {required(steps).join(", ")}</p>
       <p>
         Names and filter values are stored in this browser. Clearing site data removes saved
         recipes.
       </p>
       {error && <p role="alert">{error}</p>}
-      <button className="primary" type="submit" disabled={!name.trim() || pending}>
-        Save locally
+      <button className="primary" type="submit" disabled={(!name.trim() && !overwrite) || pending}>
+        {original ? (overwrite ? "Update original" : "Save as copy") : "Save locally"}
       </button>
     </form>
   );

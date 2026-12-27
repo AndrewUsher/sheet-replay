@@ -23,8 +23,16 @@ export function describe(s: Step) {
       return s.type + " " + s.columns.join(", ");
   }
 }
-export function Editor({ sheet, replay }: { sheet: Sheet; replay: (recipe: Recipe) => void }) {
-  const { steps, change, move, undo, redo, markSaved, dirty } = useDraft([]);
+export function Editor({
+  sheet,
+  replay,
+  original,
+}: {
+  sheet: Sheet;
+  original?: Recipe;
+  replay?: (recipe: Recipe) => void;
+}) {
+  const { steps, change, move, undo, redo, markSaved, dirty } = useDraft(original?.steps ?? []);
   const [draft, set] = useState<Step>();
   const [saving, toggle] = useState(false);
   const [saved, notice] = useState("");
@@ -104,6 +112,7 @@ export function Editor({ sheet, replay }: { sheet: Sheet; replay: (recipe: Recip
         </button>
         {saving && !result.error && !!steps.length && (
           <Save
+            original={original}
             steps={steps}
             onSave={(r) => {
               markSaved(steps);
@@ -113,7 +122,7 @@ export function Editor({ sheet, replay }: { sheet: Sheet; replay: (recipe: Recip
           />
         )}
         {saved && !dirty && <output>Saved {saved}</output>}
-        {!steps.length && <Library replay={replay} />}
+        {replay && !steps.length && <Library replay={replay} />}
       </aside>
       {draft && (
         <Rule

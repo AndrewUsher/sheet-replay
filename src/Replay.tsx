@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { Editor } from "./Editor";
+import { useMemo, useState } from "react";
 import { type Recipe, run } from "./engine";
 import type { Sheet } from "./csv";
 import { Grid } from "./Grid";
@@ -12,10 +13,15 @@ export function Replay({
   retry: () => void;
 }) {
   const result = useMemo(() => run(sheet, recipe), [sheet, recipe]);
+  const [editing, edit] = useState(false);
+  if (editing) return <Editor sheet={sheet} original={recipe} />;
   return (
     <section>
       <div className="bar">
         <h2>{recipe.name}</h2>
+        <button type="button" onClick={() => edit(true)}>
+          Edit steps
+        </button>
         <button type="button" onClick={retry}>
           Choose another file
         </button>
