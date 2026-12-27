@@ -1,3 +1,4 @@
+import { Save } from "./Save";
 import { useDraft } from "./useDraft";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { Grid } from "./Grid";
@@ -21,8 +22,10 @@ export function describe(s: Step) {
   }
 }
 export function Editor({ sheet }: { sheet: Sheet }) {
-  const { steps, change, move, undo, redo } = useDraft([]);
+  const { steps, change, move, undo, redo, markSaved, dirty } = useDraft([]);
   const [draft, set] = useState<Step>();
+  const [saving, toggle] = useState(false);
+  const [saved, notice] = useState("");
   const index = steps.findIndex((s) => s.id === draft?.id);
   const evaluate = (list: Step[]) => run(sheet, { version: 1, steps: list });
   const result = useMemo(() => run(sheet, { version: 1, steps }), [sheet, steps]);
@@ -89,6 +92,25 @@ export function Editor({ sheet }: { sheet: Sheet }) {
             );
           })}
         </ol>
+        <button
+          type="button"
+          className="primary"
+          disabled={!steps.length || !!result.error}
+          onClick={() => toggle(!saving)}
+        >
+          {saving ? "Cancel save" : "Save recipe"}
+        </button>
+        {saving && !result.error && !!steps.length && (
+          <Save
+            steps={steps}
+            onSave={(r) => {
+              markSaved(steps);
+              notice(r.name);
+              toggle(false);
+            }}
+          />
+        )}
+        {saved && !dirty && <output>Saved {saved}</output>}
       </aside>
       {draft && (
         <Rule
