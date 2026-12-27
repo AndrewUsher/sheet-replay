@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { parseCSV } from "./csv.ts";
 test("CSV retains string values and logical record numbers", () => {
