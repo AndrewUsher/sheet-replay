@@ -1,3 +1,4 @@
+import { Review } from "./Review";
 import { Editor } from "./Editor";
 import { useMemo, useState } from "react";
 import { type Recipe, run } from "./engine";
@@ -34,6 +35,7 @@ export function Replay({
             {sheet.rows.length} rows in · {result.rows.length} rows out
           </p>
           {result.extra.length > 0 && <p>Additional columns · {result.extra.join(", ")}</p>}
+          <Review recipe={recipe} result={result} />
           <Grid sheet={result} />
         </>
       )}
