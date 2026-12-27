@@ -1,3 +1,4 @@
+import { Download } from "./Download";
 import { Library } from "./Library";
 import type { Recipe } from "./engine";
 import { Save } from "./Save";
@@ -24,11 +25,13 @@ export function describe(s: Step) {
   }
 }
 export function Editor({
+  name,
   sheet,
   replay,
   original,
 }: {
   sheet: Sheet;
+  name: string;
   original?: Recipe;
   replay?: (recipe: Recipe) => void;
 }) {
@@ -52,6 +55,7 @@ export function Editor({
     <div className="workspace">
       <Grid sheet={output} action={result.error ? undefined : action} />
       <aside className="panel">
+        {!!steps.length && <Download name={name} result={result} />}
         <h2>Recipe steps</h2>
         <button type="button" disabled={!undo} onClick={undo}>
           Undo

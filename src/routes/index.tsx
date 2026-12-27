@@ -47,7 +47,7 @@ function Home() {
               retry={() => setFile(undefined)}
             />
           ) : (
-            <Editor sheet={file.sheet} replay={select} />
+            <Editor name={file.name} sheet={file.sheet} replay={select} />
           )}
         </>
       ) : (

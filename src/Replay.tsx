@@ -20,7 +20,7 @@ export function Replay({
   const [editing, edit] = useState(false);
   const [before, show] = useState(false);
   const kept = useMemo(() => new Set(result.records), [result]);
-  if (editing) return <Editor sheet={sheet} original={recipe} />;
+  if (editing) return <Editor name={name} sheet={sheet} original={recipe} />;
   return (
     <section>
       <div className="bar">
