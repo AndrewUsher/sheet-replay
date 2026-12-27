@@ -18,3 +18,10 @@ test("preflight walks zero-row dependencies",()=>{
  assert.equal(execute("B",...steps).broken,0)
  assert.equal(execute("A",...steps,steps[2]).broken,3)
 })
+test("remove and rename preserve surviving values",()=>{
+ const steps:Step[]=[{id:"1",type:"Remove",columns:["B","D"]},{id:"2",type:"Rename",column:"C",to:"Z"}]
+ const r=execute("A,B,C,D\n1,2,3,4",...steps)
+ assert.deepEqual(r.headers,["A","Z"]);assert.deepEqual(r.rows,[["1","3"]])
+ assert.ok(execute("A,B,C",...steps).error)
+ assert.ok(execute("C,Z",steps[1]).error)
+})

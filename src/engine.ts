@@ -11,8 +11,23 @@ export type Result=Sheet&{warnings:Warning[],counts:number[],extra:string[],erro
 export function run(input:Sheet,recipe:Pick<Recipe,"version"|"steps">):Result{
  const result:Result={headers:input.headers.slice(),rows:input.rows.map(r=>r.slice()),records:input.records.slice(),counts:[],warnings:[],extra:[]}
  if(recipe.version!==1)return {...result,error:"Unsupported Recipe version"}
- const {error,broken}=plan(result.headers,recipe.steps)
+ const {error,broken,stages}=plan(result.headers,recipe.steps)
  if(error)return {...result,error,broken}
+ for(const {step:s,before,after} of stages){
+ let count=0
+ const indices=after.map(name=>before.indexOf(name))
+ const rows:string[][]=[],records:number[]=[]
+ result.rows.forEach((row,i)=>{
+ const record=result.records[i]
+ let next=row
+ switch(s.type){
+ case "Remove":next=indices.map(j=>row[j]);count++;break
+ case "Rename":count++;break
+ }
+ rows.push(next);records.push(record)
+ })
+ result.rows=rows;result.records=records;result.headers=after;result.counts.push(count)
+ }
  return result
 }
 
