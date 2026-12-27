@@ -33,6 +33,12 @@ export function Editor({ sheet }: { sheet: Sheet }) {
       <Grid sheet={output} action={action} />
       <aside className="panel">
         <h2>Recipe steps</h2>
+        <button
+          type="button"
+          onClick={() => set({ type: "Reorder", columns: output.headers, id: crypto.randomUUID() })}
+        >
+          Save column order
+        </button>
         {!steps.length && <p>Choose a column heading to add your first step.</p>}
         <ol>
           {steps.map((s) => (
@@ -77,6 +83,13 @@ function Rule({
     <dialog ref={dialog} onCancel={close} aria-label="Configure step">
       <h2>{column}</h2>
       <div className="choices">
+        <button
+          type="button"
+          aria-pressed={s.type === "Reorder"}
+          onClick={() => set({ id: s.id, type: "Reorder", columns: input.headers })}
+        >
+          Reorder
+        </button>
         <button
           type="button"
           aria-pressed={s.type === "Date"}
@@ -182,6 +195,30 @@ function Rule({
           → YYYY-MM-DD
         </label>
       )}
+      {s.type === "Reorder" &&
+        s.columns.map((h, i) => (
+          <div className="bar" key={h}>
+            {h}
+            <span>
+              {[-1, 1].map((d) => (
+                <button
+                  type="button"
+                  key={d}
+                  disabled={!s.columns[i + d]}
+                  aria-label={(d < 0 ? "Move up " : "Move down ") + h}
+                  onClick={() => {
+                    const columns = s.columns.slice();
+                    columns.splice(i, 1);
+                    columns.splice(i + d, 0, h);
+                    set({ ...s, columns });
+                  }}
+                >
+                  {d < 0 ? "↑" : "↓"}
+                </button>
+              ))}
+            </span>
+          </div>
+        ))}
       {preview.error ? (
         <p role="alert">{preview.error}</p>
       ) : (
