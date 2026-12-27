@@ -40,7 +40,12 @@ function Home() {
         <>
           <h1>{file.name}</h1>
           {recipe ? (
-            <Replay sheet={file.sheet} recipe={recipe} retry={() => setFile(undefined)} />
+            <Replay
+              name={file.name}
+              sheet={file.sheet}
+              recipe={recipe}
+              retry={() => setFile(undefined)}
+            />
           ) : (
             <Editor sheet={file.sheet} replay={select} />
           )}

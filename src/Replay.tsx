@@ -1,3 +1,4 @@
+import { Download } from "./Download";
 import { Review } from "./Review";
 import { Editor } from "./Editor";
 import { useMemo, useState } from "react";
@@ -8,8 +9,10 @@ export function Replay({
   recipe,
   sheet,
   retry,
+  name,
 }: {
   recipe: Recipe;
+  name: string;
   sheet: Sheet;
   retry: () => void;
 }) {
@@ -37,6 +40,7 @@ export function Replay({
             {sheet.rows.length} rows in · {result.rows.length} rows out
           </p>
           {result.extra.length > 0 && <p>Additional columns · {result.extra.join(", ")}</p>}
+          <Download name={name} result={result} />
           <Review recipe={recipe} result={result} />
           <button type="button" aria-pressed={before} onClick={() => show(true)}>
             Before
