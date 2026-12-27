@@ -67,6 +67,16 @@ function Rule({
     <dialog ref={dialog} onCancel={close} aria-label="Configure step">
       <h2>{column}</h2>
       <div className="choices">
+        {(["Remove", "Trim"] as const).map((type) => (
+          <button
+            type="button"
+            key={type}
+            aria-pressed={s.type === type}
+            onClick={() => set({ id: s.id, type, columns: [column] })}
+          >
+            {type}
+          </button>
+        ))}
         <button
           type="button"
           aria-pressed={s.type === "Rename"}
@@ -80,6 +90,28 @@ function Rule({
           New name
           <input value={s.to} onChange={(e) => set({ ...s, to: e.target.value })} />
         </label>
+      )}
+      {(s.type === "Remove" || s.type === "Trim") && (
+        <fieldset>
+          <legend>Columns</legend>
+          {input.headers.map((h) => (
+            <label key={h}>
+              <input
+                type="checkbox"
+                checked={s.columns.includes(h)}
+                onChange={(e) =>
+                  set({
+                    ...s,
+                    columns: e.target.checked
+                      ? [...s.columns, h]
+                      : s.columns.filter((c) => c !== h),
+                  })
+                }
+              />
+              {h}
+            </label>
+          ))}
+        </fieldset>
       )}
       {preview.error ? (
         <p role="alert">{preview.error}</p>
