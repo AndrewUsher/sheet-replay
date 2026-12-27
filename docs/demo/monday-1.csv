@@ -1,0 +1,4 @@
+Order ID,Customer Name,Order Date,Status,Internal ID,Agent,Notes
+0001, Ada Lovelace ,03/04/2026,Open,I1,AB,Priority
+0002,Sam Lee,05/04/2026,Cancelled,I2,CD,Duplicate
+0003,Grace Hopper,13/04/2026,Open,I3,AB,
