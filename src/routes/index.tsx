@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { FileUp, ShieldCheck, Sheet as Logo } from "lucide-react";
 import sample from "../../docs/demo/monday-1.csv?raw";
 import { parseCSV, type Sheet } from "../csv";
-import { Grid } from "../Grid";
+import { Editor } from "../Editor";
 
 export const Route = createFileRoute("/")({ component: Home });
 function Home() {
@@ -35,7 +35,7 @@ function Home() {
       {file ? (
         <>
           <h1>{file.name}</h1>
-          <Grid sheet={file.sheet} />
+          <Editor sheet={file.sheet} />
         </>
       ) : (
         <div className="home">

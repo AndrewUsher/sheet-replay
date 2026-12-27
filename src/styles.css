@@ -149,3 +149,61 @@ thead th {
   color: #942c17;
   overflow-wrap: anywhere;
 }
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 315px;
+  gap: 1rem;
+  align-items: start;
+}
+aside,
+dialog {
+  padding: 1.15rem;
+  overflow-wrap: anywhere;
+}
+aside ol {
+  padding-left: 1.35rem;
+}
+li {
+  margin: 0.6rem 0;
+}
+dialog {
+  width: min(700px, 95vw);
+  border: 0;
+  border-radius: 16px;
+  color: inherit;
+  box-shadow: 0 20px 80px #12352b44;
+}
+dialog::backdrop {
+  background: #132d2866;
+}
+.choices {
+  margin-bottom: 1rem;
+}
+[aria-pressed="true"] {
+  background: #d6f2df;
+  border-color: var(--pine);
+}
+label {
+  display: block;
+  margin: 0.5rem 0;
+}
+dialog td {
+  white-space: pre-wrap;
+  min-width: 145px;
+  vertical-align: top;
+}
+dialog .scroll {
+  max-height: 30vh;
+}
+thead button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  white-space: pre;
+}
+@media (max-width: 850px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+}

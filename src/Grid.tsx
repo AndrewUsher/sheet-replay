@@ -2,7 +2,13 @@ import { getCoreRowModel, getPaginationRowModel, useReactTable } from "@tanstack
 import { useMemo } from "react";
 import type { Sheet } from "./csv";
 
-export function Grid({ sheet }: { sheet: Sheet }) {
+export function Grid({
+  sheet,
+  action,
+}: {
+  sheet: Sheet;
+  action?: (column: string, value?: string) => void;
+}) {
   const columns = useMemo(
     () =>
       sheet.headers.map((header, i) => ({
@@ -51,7 +57,15 @@ export function Grid({ sheet }: { sheet: Sheet }) {
             <tr>
               <th>#</th>
               {sheet.headers.map((h) => (
-                <th key={h}>{h}</th>
+                <th key={h}>
+                  {action ? (
+                    <button type="button" aria-label={h} onClick={() => action(h)}>
+                      {h} ▾
+                    </button>
+                  ) : (
+                    h
+                  )}
+                </th>
               ))}
             </tr>
           </thead>
