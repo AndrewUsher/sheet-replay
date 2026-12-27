@@ -1,3 +1,5 @@
+import { Library } from "./Library";
+import type { Recipe } from "./engine";
 import { Save } from "./Save";
 import { useDraft } from "./useDraft";
 import { useState, useMemo, useRef, useEffect } from "react";
@@ -21,7 +23,7 @@ export function describe(s: Step) {
       return s.type + " " + s.columns.join(", ");
   }
 }
-export function Editor({ sheet }: { sheet: Sheet }) {
+export function Editor({ sheet, replay }: { sheet: Sheet; replay: (recipe: Recipe) => void }) {
   const { steps, change, move, undo, redo, markSaved, dirty } = useDraft([]);
   const [draft, set] = useState<Step>();
   const [saving, toggle] = useState(false);
@@ -111,6 +113,7 @@ export function Editor({ sheet }: { sheet: Sheet }) {
           />
         )}
         {saved && !dirty && <output>Saved {saved}</output>}
+        {!steps.length && <Library replay={replay} />}
       </aside>
       {draft && (
         <Rule

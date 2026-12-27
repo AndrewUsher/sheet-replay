@@ -1,3 +1,5 @@
+import { Replay } from "../Replay";
+import type { Recipe } from "../engine";
 import { Library } from "../Library";
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -8,6 +10,7 @@ import { Editor } from "../Editor";
 
 export const Route = createFileRoute("/")({ component: Home });
 function Home() {
+  const [recipe, select] = useState<Recipe>();
   const [file, setFile] = useState<{ name: string; sheet: Sheet }>();
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -36,7 +39,11 @@ function Home() {
       {file ? (
         <>
           <h1>{file.name}</h1>
-          <Editor sheet={file.sheet} />
+          {recipe ? (
+            <Replay sheet={file.sheet} recipe={recipe} retry={() => setFile(undefined)} />
+          ) : (
+            <Editor sheet={file.sheet} replay={select} />
+          )}
         </>
       ) : (
         <div className="home">
@@ -45,6 +52,14 @@ function Home() {
             <br />
             Replay it every week.
           </h1>
+          {recipe && (
+            <div className="bar">
+              <strong>Replay · {recipe.name}</strong>
+              <button type="button" onClick={() => select(undefined)}>
+                Cancel replay
+              </button>
+            </div>
+          )}
           <section
             className="drop"
             aria-label="Open CSV"
@@ -75,7 +90,14 @@ function Home() {
             </button>
             {error && <p role="alert">{error}</p>}
           </section>
-          <Library />
+          {!recipe && (
+            <Library
+              replay={(r) => {
+                select(r);
+                input.current?.click();
+              }}
+            />
+          )}
         </div>
       )}
     </main>

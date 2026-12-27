@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { type Recipe, required } from "./engine";
 import { save, transact } from "./storage";
 
-export function Library() {
+export function Library({ replay }: { replay: (recipe: Recipe) => void }) {
   const [list, update] = useState<Recipe[]>([]);
   const [error, fail] = useState("");
   const refresh = useCallback(async () => {
@@ -48,6 +48,9 @@ export function Library() {
             <small>Requires {required(r.steps).join(", ")}</small>
           </div>
           <div>
+            <button type="button" className="primary" onClick={() => replay(r)}>
+              Replay
+            </button>
             {["Rename", "Duplicate", "Delete"].map((action) => (
               <button key={action} type="button" onClick={() => manage(r, action)}>
                 {action}
