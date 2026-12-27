@@ -157,7 +157,8 @@ function Rule({
     modal?.querySelector<HTMLButtonElement>("[aria-pressed=true]")?.focus();
     return () => {
       modal?.close();
-      requestAnimationFrame(() => {
+      queueMicrotask(() => {
+        if (document.activeElement !== document.body) return;
         if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
         else document.querySelector<HTMLButtonElement>("thead button,aside button")?.focus();
       });

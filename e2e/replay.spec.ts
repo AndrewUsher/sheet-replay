@@ -125,3 +125,19 @@ test("blocked runs allow retry and all-cancelled results export headers only", a
   const csv = readFileSync(await (await pending).path(), "utf8");
   expect(csv).toBe(readFileSync("docs/demo/expected.csv", "utf8").split("\n")[0]);
 });
+
+test("closing the rule dialog respects the next keyboard action", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Try sample").press("Enter");
+  await button("Status").press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(button("Status")).toBeFocused();
+  await button("Cancelled").press("Enter");
+  await button("Apply").press("Enter");
+  await button("Save recipe").press("Enter");
+  const field = page.getByLabel("Recipe name");
+  await field.pressSequentially("Orders");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("Orders");
+});
