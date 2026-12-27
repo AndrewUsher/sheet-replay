@@ -1,7 +1,15 @@
 import { describe } from "./describe";
 import type { Recipe, Result } from "./engine";
 
-export function Review({ recipe, result }: { recipe: Recipe; result: Result }) {
+export function Review({
+  recipe,
+  result,
+  inspect,
+}: {
+  inspect: (record: number) => void;
+  recipe: Recipe;
+  result: Result;
+}) {
   const emptied = result.counts.findIndex(
     (n, i) =>
       recipe.steps[i].type === "Exclude" &&
@@ -30,11 +38,16 @@ export function Review({ recipe, result }: { recipe: Recipe; result: Result }) {
       )}
       {result.warnings.length > 0 && (
         <details open>
-          <summary>{result.warnings.length} warnings</summary>
+          <summary>
+            Review {result.warnings.length} {result.warnings.length === 1 ? "warning" : "warnings"}
+          </summary>
           <ul>
             {result.warnings.map((w) => (
               <li key={w.record + "-" + w.step}>
                 Record {w.record} · {w.column} · {w.value} — {w.reason}
+                <button type="button" onClick={() => inspect(w.record)}>
+                  Show record {w.record}
+                </button>
               </li>
             ))}
           </ul>

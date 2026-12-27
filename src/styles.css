@@ -248,3 +248,12 @@ summary {
 thead button:focus-visible {
   border-radius: 2px;
 }
+tr:focus {
+  background: #ffedb0;
+  outline-offset: -3px;
+}
+output {
+  display: block;
+  font-weight: 600;
+  margin: 1rem 0;
+}

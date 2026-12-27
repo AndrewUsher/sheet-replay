@@ -1,13 +1,15 @@
 import { getCoreRowModel, getPaginationRowModel, useReactTable } from "@tanstack/react-table";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import type { Sheet } from "./csv";
 
 export function Grid({
   sheet,
   action,
   kept,
+  jump,
 }: {
   sheet: Sheet;
+  jump?: { record: number };
   kept?: Set<number>;
   action?: (column: string, value?: string) => void;
 }) {
@@ -27,6 +29,12 @@ export function Grid({
     getPaginationRowModel: getPaginationRowModel(),
     initialState: { pagination: { pageIndex: 0, pageSize: 50 } },
   });
+  useEffect(() => {
+    if (!jump) return;
+    const index = sheet.records.indexOf(jump.record);
+    if (index < 0) return;
+    table.setPageIndex(Math.floor(index / table.getState().pagination.pageSize));
+  }, [jump, sheet, table]);
   return (
     <section className="panel">
       <div className="bar">
@@ -79,7 +87,14 @@ export function Grid({
           </thead>
           <tbody>
             {table.getRowModel().rows.map((r) => (
-              <tr key={r.id}>
+              <tr
+                ref={(el) => {
+                  if (jump?.record === sheet.records[r.index]) el?.focus();
+                }}
+                tabIndex={-1}
+                id={"record-" + sheet.records[r.index]}
+                key={r.id}
+              >
                 <th scope="row">
                   {sheet.records[r.index]}
                   {kept && !kept.has(sheet.records[r.index]) ? " · Excluded" : ""}

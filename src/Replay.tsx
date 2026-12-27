@@ -1,7 +1,7 @@
 import { Download } from "./Download";
 import { Review } from "./Review";
 import { Editor } from "./Editor";
-import { useMemo, useState } from "react";
+import { useRef, useEffect, useMemo, useState } from "react";
 import { type Recipe, run } from "./engine";
 import type { Sheet } from "./csv";
 import { Grid } from "./Grid";
@@ -22,11 +22,18 @@ export function Replay({
   const [editing, edit] = useState(false);
   const [before, show] = useState(false);
   const kept = useMemo(() => new Set(result.records), [result]);
+  const [jump, focusRecord] = useState<{ record: number }>();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
   if (editing) return <Editor closeFile={closeFile} name={name} sheet={sheet} original={recipe} />;
   return (
     <section>
       <div className="bar">
-        <h2>{recipe.name}</h2>
+        <h2 tabIndex={-1} ref={heading}>
+          {recipe.name} · {result.error ? "Replay blocked" : "Replay results"}
+        </h2>
         <button type="button" onClick={closeFile}>
           Close file
         </button>
@@ -41,9 +48,10 @@ export function Replay({
         <p role="alert">{result.error}</p>
       ) : (
         <>
-          <p>
-            {sheet.rows.length} rows in · {result.rows.length} rows out
-          </p>
+          <output aria-live="polite">
+            {sheet.rows.length} rows in · {result.rows.length} rows out · {result.warnings.length}{" "}
+            {result.warnings.length === 1 ? "warning" : "warnings"}
+          </output>
           {result.extra.length > 0 && (
             <p>
               New columns included in your download · {result.extra.join(", ")}. Choose Edit steps
@@ -51,14 +59,33 @@ export function Replay({
             </p>
           )}
           <Download name={name} result={result} />
-          <Review recipe={recipe} result={result} />
+          <Review
+            inspect={(record) => {
+              show(true);
+              focusRecord({ record });
+            }}
+            recipe={recipe}
+            result={result}
+          />
           <button type="button" aria-pressed={before} onClick={() => show(true)}>
             Before
           </button>
-          <button type="button" aria-pressed={!before} onClick={() => show(false)}>
+          <button
+            type="button"
+            aria-pressed={!before}
+            onClick={() => {
+              show(false);
+              focusRecord(undefined);
+            }}
+          >
             After
           </button>
-          <Grid sheet={before ? sheet : result} kept={before ? kept : undefined} />
+          <Grid
+            key={before ? "before" : "after"}
+            jump={jump}
+            sheet={before ? sheet : result}
+            kept={before ? kept : undefined}
+          />
         </>
       )}
     </section>
