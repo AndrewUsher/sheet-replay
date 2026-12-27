@@ -1,3 +1,5 @@
+import { download } from "./Download";
+import { moduleSource } from "./export";
 import { useCallback, useEffect, useState } from "react";
 import { type Recipe, required } from "./engine";
 import { save, transact } from "./storage";
@@ -51,6 +53,19 @@ export function Library({ replay }: { replay: (recipe: Recipe) => void }) {
             <button type="button" className="primary" onClick={() => replay(r)}>
               Replay
             </button>
+            <details>
+              <summary>Export JavaScript</summary>
+              <p>
+                The module includes names and filter values. Its default function accepts headers
+                and string rows and returns cleaned data, counts and diagnostics.
+              </p>
+              <button
+                type="button"
+                onClick={() => download(moduleSource(r), r.name + ".mjs", "text/javascript")}
+              >
+                Download JavaScript
+              </button>
+            </details>
             {["Rename", "Duplicate", "Delete"].map((action) => (
               <button key={action} type="button" onClick={() => manage(r, action)}>
                 {action}
