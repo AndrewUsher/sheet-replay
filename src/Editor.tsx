@@ -22,37 +22,63 @@ export function describe(s: Step) {
 export function Editor({ sheet }: { sheet: Sheet }) {
   const [steps, change] = useState<Step[]>([]);
   const [draft, set] = useState<Step>();
-  const output = useMemo(() => run(sheet, { version: 1, steps }), [sheet, steps]);
+  const index = steps.findIndex((s) => s.id === draft?.id);
+  const evaluate = (list: Step[]) => run(sheet, { version: 1, steps: list });
+  const result = useMemo(() => run(sheet, { version: 1, steps }), [sheet, steps]);
+  const output = result.broken === undefined ? result : evaluate(steps.slice(0, result.broken));
   function action(column: string, value?: string) {
-    if (value !== undefined)
-      return set({ type: "Exclude", column, value, id: crypto.randomUUID() });
-    set({ type: "Rename", column, to: column, id: crypto.randomUUID() });
+    const id = crypto.randomUUID();
+    set(
+      value === undefined
+        ? { type: "Rename", column, to: column, id }
+        : { type: "Exclude", column, value, id },
+    );
   }
   return (
     <div className="workspace">
-      <Grid sheet={output} action={action} />
+      <Grid sheet={output} action={result.error ? undefined : action} />
       <aside className="panel">
         <h2>Recipe steps</h2>
+        {result.error && <p role="alert">{result.error}. Showing last valid preview.</p>}
         <button
           type="button"
+          disabled={!!result.error}
           onClick={() => set({ type: "Reorder", columns: output.headers, id: crypto.randomUUID() })}
         >
           Save column order
         </button>
         {!steps.length && <p>Choose a column heading to add your first step.</p>}
         <ol>
-          {steps.map((s) => (
-            <li key={s.id}>{describe(s)}</li>
-          ))}
+          {steps.map((s, i) => {
+            const pending = result.broken !== undefined && i > result.broken;
+            return (
+              <li key={s.id}>
+                <strong>{describe(s)}</strong>
+                <small>
+                  {pending
+                    ? "Pending"
+                    : result.broken === i
+                      ? "Needs repair"
+                      : output.counts[i] + " affected"}
+                </small>
+                <button type="button" disabled={pending} onClick={() => set(s)}>
+                  Edit
+                </button>
+                <button type="button" onClick={() => change(steps.filter((t) => t.id !== s.id))}>
+                  Delete
+                </button>
+              </li>
+            );
+          })}
         </ol>
       </aside>
       {draft && (
         <Rule
-          input={output}
+          input={index < 0 ? output : evaluate(steps.slice(0, index))}
           initial={draft}
           close={() => set(undefined)}
           apply={(step) => {
-            change([...steps, step]);
+            change(index < 0 ? [...steps, step] : steps.map((t) => (t.id === step.id ? step : t)));
             set(undefined);
           }}
         />
@@ -78,10 +104,21 @@ function Rule({
   const [s, set] = useState(initial);
   const column = "column" in initial ? initial.column : initial.columns[0];
   const preview = useMemo(() => run(input, { version: 1, steps: [s] }), [input, s]);
-  const base = { column, id: s.id };
+  const base = { column: "column" in s ? s.column : column, id: s.id };
   return (
     <dialog ref={dialog} onCancel={close} aria-label="Configure step">
       <h2>{column}</h2>
+      {"column" in s && (
+        <label>
+          Source column
+          <select value={s.column} onChange={(e) => set({ ...s, column: e.target.value })}>
+            {!input.headers.includes(s.column) && <option disabled>{s.column}</option>}
+            {input.headers.map((h) => (
+              <option key={h}>{h}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="choices">
         <button
           type="button"
