@@ -4,7 +4,12 @@ import { describe } from "./describe";
 import { required, type Recipe } from "./engine";
 import { importRecipes } from "./storage";
 
-type Choice = "keep" | "skip" | "replace";
+const choices = [
+  { value: "keep", label: "Keep both" },
+  { value: "skip", label: "Skip" },
+  { value: "replace", label: "Replace" },
+] as const;
+type Choice = (typeof choices)[number]["value"];
 type Entry = {
   choice: Choice;
   target?: Recipe;
@@ -68,6 +73,7 @@ export function ImportRecipe({
     set((current) => current?.map((item) => (item === entry ? { ...item, ...changes } : item)));
   }
   const selectedEntries = (draft ?? []).filter((entry) => entry.selected);
+  const matches = selectedEntries.filter((entry) => entry.target);
   const replacements = new Map<string, Recipe>();
   const included: Recipe[] = [];
   for (const { choice, recipe, target } of selectedEntries) {
@@ -138,6 +144,28 @@ export function ImportRecipe({
               </div>
             </div>
           )}
+          {matches.length > 1 && (
+            <fieldset className="bulk-conflicts" disabled={busy}>
+              <legend>Apply to all {matches.length} selected conflicts</legend>
+              {choices.map(({ value, label }) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-pressed={matches.every((entry) => entry.choice === value)}
+                  onClick={() =>
+                    set(
+                      draft.map((entry) =>
+                        entry.selected && entry.target ? { ...entry, choice: value } : entry,
+                      ),
+                    )
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+              <small>You can still change individual choices below.</small>
+            </fieldset>
+          )}
           {draft.map((entry) => {
             const { recipe, selected, original, choice, target } = entry;
             return (
@@ -162,9 +190,11 @@ export function ImportRecipe({
                       value={choice}
                       onChange={(e) => edit(entry, { choice: e.target.value as Choice })}
                     >
-                      <option value="keep">Keep both</option>
-                      <option value="skip">Skip</option>
-                      <option value="replace">Replace</option>
+                      {choices.map(({ value, label }) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
                     </select>
                   </label>
                 )}

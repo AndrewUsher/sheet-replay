@@ -29,7 +29,7 @@ Choose **Export recipe** on a saved recipe. **Download JSON** creates a backup t
 
 Under **Saved recipes**, choose **Import recipe**, select the JSON file, review the steps and choose **Save imported recipe**. When a name matches a saved recipe, **Keep both** suggests a numbered copy by default. Choose **Skip** to leave it out or **Replace** to overwrite the saved steps when you submit.
 
-Choose **Export all recipes** for a single JSON backup of every readable recipe. Use **Import recipe** to open that backup, select the recipes you want, review the names and steps, then save the selection together. Use **Clear selection** to start with none checked or **Select all** to restore all checkboxes. If any entry fails validation or storage, nothing is imported. Damaged or incompatible library entries are excluded from export.
+Choose **Export all recipes** for a single JSON backup of every readable recipe. Use **Import recipe** to open that backup, select the recipes you want, review the names and steps, then save the selection together. Use **Clear selection** to start with none checked or **Select all** to restore all checkboxes. When two or more selected recipes match saved names, use **Apply to all** to set one choice for those conflicts. You can still change individual choices before importing. Unchecked recipes keep their previous choices. If any entry fails validation or storage, nothing is imported. Damaged or incompatible library entries are excluded from export.
 
 ## What stays on this device
 

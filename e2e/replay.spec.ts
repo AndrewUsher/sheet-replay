@@ -322,3 +322,44 @@ test("changing a replacement target in another tab rolls back new entries", asyn
   await page.reload();
   await expect(page.locator("article strong")).toHaveText("Renamed");
 });
+
+test("apply one choice to all selected conflicts and override individual recipes", async ({
+  page,
+}) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const names = ["Orders", "Clients", "Invoices"];
+  const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  const group = page.getByRole("group", { name: /Apply to all/ });
+  await uploadRecipes(page, names);
+  await expect(group).toHaveCount(0);
+  await click("Import 3 recipes");
+  await expect(page.locator("article")).toHaveCount(3);
+  await uploadRecipes(page, [...names, "New"], "Date");
+  const invoices = page.getByRole("checkbox", { name: "Invoices" });
+  await invoices.uncheck();
+  await expect(group).toHaveAccessibleName("Apply to all 2 selected conflicts");
+  await click("Skip");
+  await expect(page.getByText("1 new · 0 to replace · 3 skipped")).toBeVisible();
+  await click("Keep both");
+  await expect(page.getByText("3 new · 0 to replace · 1 skipped")).toBeVisible();
+  await click("Replace");
+  await expect(page.getByText("1 new · 2 to replace · 1 skipped")).toBeVisible();
+  await invoices.check();
+  await expect(page.getByLabel("Conflict for Invoices")).toHaveValue("keep");
+  await expect(group.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await page.getByLabel("Conflict for Orders").selectOption("skip");
+  await click("Import 3 recipes");
+  await expect(page.locator("article")).toHaveCount(5);
+  await page.reload();
+  for (const [name, column] of [
+    ["Orders", "Status"],
+    ["Clients", "Date"],
+    ["Invoices", "Status"],
+    ["Invoices (2)", "Date"],
+    ["New", "Date"],
+  ]) {
+    await expect(
+      page.locator("article").filter({ has: page.getByText(name, { exact: true }) }),
+    ).toContainText("Requires " + column);
+  }
+});
