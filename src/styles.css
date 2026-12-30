@@ -293,3 +293,8 @@ output {
 .bulk-conflicts small {
   margin: 0.4rem 3px 0;
 }
+.rule-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+}

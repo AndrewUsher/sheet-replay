@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { importDrafts } from "./recipeJSON";
 import { describe } from "./describe";
-import { required, type Recipe } from "./engine";
+import { required, type Recipe, type Step } from "./engine";
 import { importRecipes } from "./storage";
 
 const choices = [
@@ -221,14 +221,18 @@ export function ImportRecipe({
                       : "This name is already in use. Choose another name."}
                   </p>
                 )}
-                <details open={!bulk}>
+                <details open={!bulk || choice === "replace"}>
                   <summary>{recipe.steps.length} steps · Review rules</summary>
-                  <p>Required columns · {required(recipe.steps).join(", ")}</p>
-                  <ol>
-                    {recipe.steps.map((s) => (
-                      <li key={s.id}>{describe(s)}</li>
-                    ))}
-                  </ol>
+                  <div className="rule-comparison">
+                    {selected && choice === "replace" && target && (
+                      <ReviewedRules label="Saved rules" recipe={target} compare={recipe.steps} />
+                    )}
+                    <ReviewedRules
+                      label="Incoming rules"
+                      recipe={recipe}
+                      compare={choice === "replace" ? target?.steps : undefined}
+                    />
+                  </div>
                 </details>
               </div>
             );
@@ -271,5 +275,33 @@ export function ImportRecipe({
       {error && <p role="alert">{error}</p>}
       {message && <output>{message}</output>}
     </>
+  );
+}
+
+function ReviewedRules({
+  label,
+  recipe,
+  compare,
+}: {
+  label: string;
+  recipe: Recipe;
+  compare?: Step[];
+}) {
+  return (
+    <section aria-label={label}>
+      <h4>{label}</h4>
+      <p>Required columns · {required(recipe.steps).join(", ")}</p>
+      {recipe.excludeNewColumns && <p>Excludes new incoming columns.</p>}
+      <ol>
+        {recipe.steps.map((step, index) => (
+          <li key={step.id}>
+            {describe(step)}
+            {compare && (!compare[index] || describe(step) !== describe(compare[index])) && (
+              <small>Differs at this position</small>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
