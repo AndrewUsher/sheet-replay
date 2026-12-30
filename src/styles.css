@@ -25,7 +25,7 @@ header strong,
 small {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 8px;
 }
 header,
 .bar {
@@ -55,7 +55,10 @@ h1 {
 }
 .home > .bar {
   padding: 0;
-  margin-bottom: 16px;
+  margin-block: 24px;
+}
+.home h1 {
+  margin: 0;
 }
 h2 {
   font-size: 20px;
@@ -81,7 +84,7 @@ select {
   border: 1px solid #b9c9c1;
   padding: 0.55rem 0.8rem;
   border-radius: 8px;
-  margin: 3px;
+  margin: 4px;
   max-width: 100%;
 }
 button {
@@ -112,7 +115,20 @@ button:disabled {
   overflow: hidden;
 }
 .bar {
-  padding: 1rem;
+  padding: 16px;
+}
+div:not(.bar) > button:first-child,
+.library > button,
+aside > button,
+.library article button {
+  margin-inline: 0 8px;
+}
+.bar > button {
+  margin: 0;
+}
+main > section > .bar,
+dialog > .bar {
+  padding-inline: 0;
 }
 .scroll {
   overflow: auto;
@@ -153,7 +169,7 @@ thead th {
 }
 aside,
 dialog {
-  padding: 1.15rem;
+  padding: 16px;
   overflow-wrap: anywhere;
 }
 aside ol {
@@ -216,6 +232,11 @@ thead button {
 }
 .library {
   margin-top: 2rem;
+}
+.library input[type="search"] {
+  display: block;
+  width: min(100%, 32rem);
+  margin: 8px 0 0;
 }
 .library article {
   margin: 0.7rem 0;
