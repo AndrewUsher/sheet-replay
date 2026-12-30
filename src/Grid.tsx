@@ -4,11 +4,13 @@ import type { Sheet } from "./csv";
 
 export function Grid({
   sheet,
+  label = "CSV preview",
   action,
   kept,
   jump,
 }: {
   sheet: Sheet;
+  label?: string;
   jump?: { record: number };
   kept?: Set<number>;
   action?: (column: string, value?: string) => void;
@@ -63,7 +65,7 @@ export function Grid({
         )}
       </div>
       <div className="scroll">
-        <table aria-label="CSV preview">
+        <table aria-label={label}>
           <thead>
             <tr>
               <th>#</th>
@@ -92,7 +94,6 @@ export function Grid({
                   if (jump?.record === sheet.records[r.index]) el?.focus();
                 }}
                 tabIndex={-1}
-                id={"record-" + sheet.records[r.index]}
                 key={r.id}
               >
                 <th scope="row">

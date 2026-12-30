@@ -1,3 +1,4 @@
+import { StepInspection } from "./StepInspection";
 import { Download } from "./Download";
 import { Library } from "./Library";
 import type { Recipe } from "./engine";
@@ -23,6 +24,7 @@ export function Editor({
   replay?: (recipe: Recipe) => void;
 }) {
   const { steps, change, move, undo, redo, markSaved, dirty } = useDraft(original?.steps ?? []);
+  const [inspecting, inspect] = useState<number>();
   const [draft, set] = useState<Step>();
   const [saving, toggle] = useState(false);
   const [saved, notice] = useState("");
@@ -91,6 +93,13 @@ export function Editor({
                       ? "Needs repair"
                       : output.counts[i] + " affected"}
                 </small>
+                <button
+                  type="button"
+                  aria-label={"Inspect step " + (i + 1)}
+                  onClick={() => inspect(i)}
+                >
+                  Inspect
+                </button>
                 <button type="button" disabled={pending} onClick={() => set(s)}>
                   Edit
                 </button>
@@ -130,6 +139,15 @@ export function Editor({
           />
         )}
       </aside>
+      {inspecting !== undefined && (
+        <StepInspection
+          label={describe(steps[inspecting])}
+          input={evaluate(steps.slice(0, inspecting))}
+          output={evaluate(steps.slice(0, inspecting + 1))}
+          affected={output.counts[inspecting]}
+          close={() => inspect(undefined)}
+        />
+      )}
       {draft && (
         <Rule
           input={index < 0 ? output : evaluate(steps.slice(0, index))}
