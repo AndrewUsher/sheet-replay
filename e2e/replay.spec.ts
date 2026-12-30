@@ -199,8 +199,9 @@ test("bulk backup restores independent copies and rolls back concurrent conflict
 }) => {
   await createRecipe(page);
   await page.getByText("Cancel replay").click();
-  page.once("dialog", (dialog) => dialog.accept("Weekly"));
   await page.getByRole("button", { name: "Duplicate" }).click();
+  await page.getByRole("dialog").getByLabel("Recipe name").fill("Weekly");
+  await page.getByRole("dialog").getByRole("button", { name: "Duplicate" }).click();
   await expect(page.locator("article")).toHaveCount(2);
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export all recipes" }).click();
@@ -232,8 +233,9 @@ test("bulk backup restores independent copies and rolls back concurrent conflict
     await inputs.last().fill("Conflict");
     const tab = await other.context().newPage();
     await tab.goto(page.url(), { waitUntil: "networkidle" });
-    tab.once("dialog", (d) => d.accept("Conflict"));
     await tab.getByRole("button", { name: "Duplicate" }).first().click();
+    await tab.getByRole("dialog").getByLabel("Recipe name").fill("Conflict");
+    await tab.getByRole("dialog").getByRole("button", { name: "Duplicate" }).click();
     await expect(tab.locator("article")).toHaveCount(3);
     await expect(other.getByRole("alert")).toContainText("unique");
     await expect(other.getByRole("button", { name: "Import 2 recipes" })).toBeDisabled();
@@ -317,8 +319,9 @@ test("changing a replacement target in another tab rolls back new entries", asyn
   await page.getByLabel("Conflict for Original").selectOption("replace");
   const tab = await context.newPage();
   await tab.goto(page.url(), { waitUntil: "networkidle" });
-  tab.once("dialog", (d) => d.accept("Renamed"));
   await tab.getByRole("button", { name: "Rename" }).click();
+  await tab.getByRole("dialog").getByLabel("Recipe name").fill("Renamed");
+  await tab.getByRole("dialog").getByRole("button", { name: "Rename" }).click();
   await expect(tab.locator("article strong")).toHaveText("Renamed");
   await page.getByText("Import 2 recipes").click();
   await expect(page.getByRole("alert")).toContainText("Nothing was imported");

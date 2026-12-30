@@ -64,3 +64,90 @@ test("review distinguishes repeated entries and recomputes unused suggestions", 
   await expect(page.locator("article")).toHaveCount(1);
   await expect(page.locator("article")).toContainText("Requires Date");
 });
+
+test("library dialogs validate locally and broadcast changes to other tabs", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const tab = await context.newPage();
+  await tab.goto("/", { waitUntil: "networkidle" });
+  await backup(page, ["Original", "Reserved"], "Status");
+  await page.getByRole("button", { name: "Import 2 recipes" }).click();
+  await expect(tab.locator("article")).toHaveCount(2);
+
+  const original = page.locator("article").filter({ hasText: "Original" });
+  const rename = original.getByRole("button", { name: "Rename" });
+  const dialog = page.getByRole("dialog");
+  const name = dialog.getByLabel("Recipe name");
+  await rename.click();
+  await name.fill(" ");
+  await name.press("Enter");
+  await expect(dialog.getByRole("alert")).toContainText("Enter a recipe name");
+  await name.fill("Reserved");
+  await name.press("Enter");
+  await expect(dialog.getByRole("alert")).toContainText("unique");
+  await name.press("Escape");
+  await expect(rename).toBeFocused();
+  await expect(page.getByRole("button", { name: "Export all recipes" })).toBeEnabled();
+
+  const otherRename = tab
+    .locator("article")
+    .filter({ hasText: "Original" })
+    .getByRole("button", { name: "Rename" });
+  await rename.click();
+  await otherRename.click();
+  const otherDialog = tab.getByRole("dialog");
+  await otherDialog.getByLabel("Recipe name").fill("Current");
+  await otherDialog.getByRole("button", { name: "Rename" }).click();
+  await expect(page.locator("article strong").filter({ hasText: "Current" })).toHaveCount(1);
+  await name.fill("Stale");
+  await name.press("Enter");
+  await expect(dialog.getByRole("alert")).toContainText("changed or was deleted");
+  await name.press("Escape");
+
+  await page
+    .locator("article")
+    .filter({ hasText: "Current" })
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await page.keyboard.press("Escape");
+  await expect(tab.locator("article")).toHaveCount(2);
+  await page
+    .locator("article")
+    .filter({ hasText: "Current" })
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(tab.locator("article strong")).toHaveText(["Reserved"]);
+});
+
+test("deleting a recipe while another tab edits it preserves the draft", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  await backup(page, ["Orders"], "Status");
+  await page.getByRole("button", { name: "Save imported recipe" }).click();
+  await page.getByRole("button", { name: "Replay", exact: true }).click();
+  await page.locator("input[accept*='.csv']").setInputFiles({
+    name: "orders.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Status\nOpen"),
+  });
+  await page.getByRole("button", { name: "Edit steps" }).click();
+  const tab = await context.newPage();
+  await tab.goto("/", { waitUntil: "networkidle" });
+  await tab.getByRole("button", { name: "Delete", exact: true }).click();
+  await tab.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(tab.locator("article")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Save recipe", exact: true }).click();
+  const update = page.getByRole("checkbox", { name: "Update original · Orders" });
+  await update.check();
+  await page.getByRole("button", { name: "Update original", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("changed or was deleted");
+  await update.uncheck();
+  await page.getByRole("button", { name: "Save as copy" }).click();
+  await expect(tab.locator("article strong")).toHaveText("Orders copy");
+});

@@ -1,3 +1,4 @@
+import { RecipeAction, type RecipeActionName } from "./RecipeAction";
 import { ImportRecipe } from "./ImportRecipe";
 import { libraryJSON, recipeJSON } from "./recipeJSON";
 import guide from "../docs/javascript.md?url";
@@ -24,7 +25,14 @@ export function Library({
     recipe.name.toLocaleLowerCase().includes(query),
   );
   const [error, fail] = useState("");
-  const [actionError, failAction] = useState<{ id: IDBValidKey; message: string }>();
+  const [action, setAction] = useState<{
+    action: RecipeActionName;
+    name: string;
+    id: IDBValidKey;
+    recipe?: Recipe;
+  }>();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const trigger = useRef<HTMLElement>(null);
   const refreshId = useRef(0);
   const refresh = useCallback(async () => {
     const id = ++refreshId.current;
@@ -48,26 +56,19 @@ export function Library({
       refreshId.current++;
     };
   }, [refresh]);
-  async function manage(r: Recipe, action: string) {
-    failAction(undefined);
-    try {
-      if (action === "Delete") {
-        if (!confirm("Delete " + r.name + "?")) return;
-        await transact("readwrite", (store) => store.delete(r.id));
-      } else {
-        const copy = action === "Duplicate";
-        const name = prompt("Recipe name", copy ? r.name + " copy" : r.name);
-        if (name === null) return;
-        await save({ ...r, id: copy ? crypto.randomUUID() : r.id, name }, copy ? undefined : r);
-      }
-      await refresh();
-    } catch (e) {
-      failAction({ id: r.id, message: String(e) });
-    }
+  function closeAction() {
+    setAction(undefined);
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      if (trigger.current?.isConnected) trigger.current.focus();
+      else heading.current?.focus();
+    });
   }
   return (
     <section className="library">
-      <h2>Saved recipes</h2>
+      <h2 tabIndex={-1} ref={heading}>
+        Saved recipes
+      </h2>
       {(list.length > 0 || invalid.length > 0) && (
         <>
           <label>
@@ -117,17 +118,11 @@ export function Library({
       {visibleInvalid.map((r) => (
         <article className="panel bar" key={String(r.id)}>
           {r.name} · Unsupported version or damaged recipe
-          {actionError?.id === r.id && <p role="alert">{actionError?.message}</p>}
           <button
             type="button"
-            onClick={async () => {
-              if (confirm("Delete " + r.name + "?"))
-                try {
-                  await transact("readwrite", (store) => store.delete(r.id));
-                  await refresh();
-                } catch (e) {
-                  failAction({ id: r.id, message: String(e) });
-                }
+            onClick={(event) => {
+              trigger.current = event.currentTarget;
+              setAction({ action: "Delete", id: r.id, name: r.name });
             }}
           >
             Delete
@@ -170,15 +165,40 @@ export function Library({
                 Download usage guide
               </a>
             </details>
-            {actionError?.id === r.id && <p role="alert">{actionError?.message}</p>}
-            {["Rename", "Duplicate", "Delete"].map((action) => (
-              <button key={action} type="button" onClick={() => manage(r, action)}>
+            {(["Rename", "Duplicate", "Delete"] as const).map((action) => (
+              <button
+                key={action}
+                type="button"
+                onClick={(event) => {
+                  trigger.current = event.currentTarget;
+                  setAction({ action, id: r.id, name: r.name, recipe: r });
+                }}
+              >
                 {action}
               </button>
             ))}
           </div>
         </article>
       ))}
+      {action && (
+        <RecipeAction
+          action={action.action}
+          name={action.name}
+          close={closeAction}
+          submit={async (name) => {
+            if (action.action === "Delete") {
+              await transact("readwrite", (store) => store.delete(action.id));
+            } else if (action.recipe) {
+              const copy = action.action === "Duplicate";
+              await save(
+                { ...action.recipe, id: copy ? crypto.randomUUID() : action.recipe.id, name },
+                copy ? undefined : action.recipe,
+              );
+            }
+            await refresh();
+          }}
+        />
+      )}
     </section>
   );
 }
