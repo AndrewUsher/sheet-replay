@@ -27,3 +27,10 @@ test("width errors count blank records and quoted newlines consistently", () => 
   assert.throws(() => parseCSV('A,B\n1,"two\nlines"\n\nwrong'), /record 4/);
   assert.throws(() => parseCSV('A,B\n1,"two\nlines"\n\n2,"malformed'), /record 4/i);
 });
+
+test("explicit delimiters preserve quoted separator characters and line breaks", () => {
+  for (const separator of [",", ";", "\t"] as const) {
+    const text = `ID${separator}Note\n0001${separator}"a${separator}b\nc"`;
+    assert.deepEqual(parseCSV(text, separator).rows, [["0001", `a${separator}b\nc`]]);
+  }
+});

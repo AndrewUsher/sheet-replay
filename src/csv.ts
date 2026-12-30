@@ -1,8 +1,9 @@
 import Papa from "papaparse";
 export type Sheet = { headers: string[]; rows: string[][]; records: number[] };
-export function parseCSV(text: string): Sheet {
+export type Delimiter = "," | ";" | "\t";
+export function parseCSV(text: string, delimiter: Delimiter = ","): Sheet {
   const result = Papa.parse<string[]>(text, {
-    delimiter: ",",
+    delimiter,
   });
   // Count logical records, including skipped blanks. Quoted line breaks stay in a field.
   const [header, ...data] = result.data
@@ -25,7 +26,7 @@ export function parseCSV(text: string): Sheet {
   return { headers, rows: data.map(({ row }) => row), records: data.map(({ record }) => record) };
 }
 
-export async function readCSV(file: File) {
+export async function readCSV(file: File, delimiter: Delimiter) {
   const bytes = await file.arrayBuffer();
   let text: string;
   try {
@@ -33,5 +34,5 @@ export async function readCSV(file: File) {
   } catch {
     throw Error("This file is not valid UTF-8. Save it as a UTF-8 CSV and try again.");
   }
-  return parseCSV(text);
+  return parseCSV(text, delimiter);
 }
