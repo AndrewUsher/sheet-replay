@@ -8,10 +8,12 @@ export function Grid({
   action,
   kept,
   jump,
+  onPageRecord,
 }: {
   sheet: Sheet;
   label?: string;
-  jump?: { record: number };
+  jump?: { record: number; focus?: boolean };
+  onPageRecord?: (record: number) => void;
   kept?: Set<number>;
   action?: (column: string, value?: string) => void;
 }) {
@@ -37,6 +39,13 @@ export function Grid({
     if (index < 0) return;
     table.setPageIndex(Math.floor(index / table.getState().pagination.pageSize));
   }, [jump, sheet, table]);
+  function pageBy(delta: number) {
+    const { pageIndex, pageSize } = table.getState().pagination;
+    const next = pageIndex + delta;
+    table.setPageIndex(next);
+    const record = sheet.records[next * pageSize];
+    if (record !== undefined) onPageRecord?.(record);
+  }
   return (
     <section className="panel">
       <div className="bar">
@@ -46,19 +55,11 @@ export function Grid({
         </strong>
         {table.getPageCount() > 1 && (
           <div>
-            <button
-              type="button"
-              disabled={!table.getCanPreviousPage()}
-              onClick={() => table.previousPage()}
-            >
+            <button type="button" disabled={!table.getCanPreviousPage()} onClick={() => pageBy(-1)}>
               Previous
             </button>{" "}
             {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}{" "}
-            <button
-              type="button"
-              disabled={!table.getCanNextPage()}
-              onClick={() => table.nextPage()}
-            >
+            <button type="button" disabled={!table.getCanNextPage()} onClick={() => pageBy(1)}>
               Next
             </button>
           </div>
@@ -91,7 +92,7 @@ export function Grid({
             {table.getRowModel().rows.map((r) => (
               <tr
                 ref={(el) => {
-                  if (jump?.record === sheet.records[r.index]) el?.focus();
+                  if (jump?.focus !== false && jump?.record === sheet.records[r.index]) el?.focus();
                 }}
                 tabIndex={-1}
                 key={r.id}

@@ -22,7 +22,15 @@ export function Replay({
   const [editing, edit] = useState(false);
   const [before, show] = useState(false);
   const kept = useMemo(() => new Set(result.records), [result]);
-  const [jump, focusRecord] = useState<{ record: number }>();
+  const [jump, focusRecord] = useState<{ record: number; focus?: boolean }>();
+  const [anchor, setAnchor] = useState<number>();
+  const record = anchor ?? result.records[0] ?? sheet.records[0];
+  const absent = record !== undefined && !kept.has(record);
+  function switchView(next: boolean) {
+    if (next === before) return;
+    show(next);
+    focusRecord(record === undefined ? undefined : { record, focus: false });
+  }
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -62,25 +70,26 @@ export function Replay({
           <Review
             inspect={(record) => {
               show(true);
+              setAnchor(record);
               focusRecord({ record });
             }}
             steps={recipe.steps}
             result={result}
           />
-          <button type="button" aria-pressed={before} onClick={() => show(true)}>
+          <button type="button" aria-pressed={before} onClick={() => switchView(true)}>
             Before
           </button>
-          <button
-            type="button"
-            aria-pressed={!before}
-            onClick={() => {
-              show(false);
-              focusRecord(undefined);
-            }}
-          >
+          <button type="button" aria-pressed={!before} onClick={() => switchView(false)}>
             After
           </button>
+          {!before && absent && (
+            <output>Record {record} was excluded. Choose Before to see it.</output>
+          )}
           <Grid
+            onPageRecord={(record) => {
+              setAnchor(record);
+              focusRecord(undefined);
+            }}
             key={before ? "before" : "after"}
             jump={jump}
             sheet={before ? sheet : result}
