@@ -1,27 +1,25 @@
 import { describe } from "./describe";
-import type { Recipe, Result } from "./engine";
+import type { Result, Step } from "./engine";
 
 export function Review({
-  recipe,
+  steps,
   result,
   inspect,
 }: {
   inspect: (record: number) => void;
-  recipe: Recipe;
+  steps: Step[];
   result: Result;
 }) {
   const emptied = result.counts.findIndex(
     (n, i) =>
-      recipe.steps[i].type === "Exclude" &&
-      n > 0 &&
-      result.counts.slice(i + 1).every((v) => v === 0),
+      steps[i].type === "Exclude" && n > 0 && result.counts.slice(i + 1).every((v) => v === 0),
   );
   return (
     <>
       <details>
         <summary>Step counts</summary>
         <ol>
-          {recipe.steps.map((s, i) => (
+          {steps.map((s, i) => (
             <li key={s.id}>
               {describe(s)} · {result.counts[i]} affected
             </li>

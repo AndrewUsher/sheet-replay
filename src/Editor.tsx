@@ -1,3 +1,4 @@
+import { Review } from "./Review";
 import { StepInspection } from "./StepInspection";
 import { Download } from "./Download";
 import { Library } from "./Library";
@@ -24,6 +25,7 @@ export function Editor({
   replay?: (recipe: Recipe) => void;
 }) {
   const { steps, change, move, undo, redo, markSaved, dirty } = useDraft(original?.steps ?? []);
+  const [warningRecord, showWarningRecord] = useState<{ record: number }>();
   const [inspecting, inspect] = useState<number>();
   const [draft, set] = useState<Step>();
   const [saving, toggle] = useState(false);
@@ -42,9 +44,28 @@ export function Editor({
   }
   return (
     <div className="workspace">
-      <Grid sheet={output} action={result.error ? undefined : action} />
+      <div>
+        {warningRecord && (
+          <button type="button" onClick={() => showWarningRecord(undefined)}>
+            Back to cleaned preview
+          </button>
+        )}
+        <Grid
+          key={warningRecord ? "source" : "preview"}
+          sheet={warningRecord ? sheet : output}
+          jump={warningRecord}
+          action={result.error || warningRecord ? undefined : action}
+        />
+      </div>
       <aside className="panel">
         {!!steps.length && <Download name={name} result={result} />}
+        {!result.error && result.warnings.length > 0 && (
+          <Review
+            steps={steps}
+            result={result}
+            inspect={(record) => showWarningRecord({ record })}
+          />
+        )}
         <button
           type="button"
           onClick={() => {

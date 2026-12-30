@@ -64,7 +64,7 @@ export function Replay({
               show(true);
               focusRecord({ record });
             }}
-            recipe={recipe}
+            steps={recipe.steps}
             result={result}
           />
           <button type="button" aria-pressed={before} onClick={() => show(true)}>
