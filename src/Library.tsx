@@ -24,6 +24,7 @@ export function Library({
     recipe.name.toLocaleLowerCase().includes(query),
   );
   const [error, fail] = useState("");
+  const [actionError, failAction] = useState<{ id: IDBValidKey; message: string }>();
   const refreshId = useRef(0);
   const refresh = useCallback(async () => {
     const id = ++refreshId.current;
@@ -48,6 +49,7 @@ export function Library({
     };
   }, [refresh]);
   async function manage(r: Recipe, action: string) {
+    failAction(undefined);
     try {
       if (action === "Delete") {
         if (!confirm("Delete " + r.name + "?")) return;
@@ -60,7 +62,7 @@ export function Library({
       }
       await refresh();
     } catch (e) {
-      fail(String(e));
+      failAction({ id: r.id, message: String(e) });
     }
   }
   return (
@@ -115,6 +117,7 @@ export function Library({
       {visibleInvalid.map((r) => (
         <article className="panel bar" key={String(r.id)}>
           {r.name} · Unsupported version or damaged recipe
+          {actionError?.id === r.id && <p role="alert">{actionError?.message}</p>}
           <button
             type="button"
             onClick={async () => {
@@ -123,7 +126,7 @@ export function Library({
                   await transact("readwrite", (store) => store.delete(r.id));
                   await refresh();
                 } catch (e) {
-                  fail(String(e));
+                  failAction({ id: r.id, message: String(e) });
                 }
             }}
           >
@@ -167,6 +170,7 @@ export function Library({
                 Download usage guide
               </a>
             </details>
+            {actionError?.id === r.id && <p role="alert">{actionError?.message}</p>}
             {["Rename", "Duplicate", "Delete"].map((action) => (
               <button key={action} type="button" onClick={() => manage(r, action)}>
                 {action}
