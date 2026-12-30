@@ -19,9 +19,6 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@clerk/tanstack-react-start": "^1.4.21",
-    "@convex-dev/react-query": "0.1.0",
-    "@t3-oss/env-core": "^0.13.10",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-devtools": "0.10.17",
     "@tanstack/react-router": "1.172.1",
@@ -31,7 +28,6 @@
     "@tanstack/router-core": "1.173.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "convex": "^1.32.0",
     "lucide-react": "^0.577.0",
     "nitro": "3.0.261211-rc",
     "papaparse": "^5.7.2",
@@ -68,9 +64,6 @@
   "intent": {
     "skills": [
       "@biomejs/biome",
-      "@clerk/tanstack-react-start",
-      "@convex-dev/react-query",
-      "@t3-oss/env-core",
       "@tailwindcss/typography",
       "@tailwindcss/vite",
       "@tanstack/devtools-vite",
@@ -85,7 +78,6 @@
       "@vitejs/plugin-react",
       "class-variance-authority",
       "clsx",
-      "convex",
       "lucide-react",
       "nitro",
       "react",
