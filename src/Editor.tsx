@@ -165,7 +165,6 @@ export function Editor({
         </ol>
         <button
           type="button"
-          className="primary"
           disabled={!steps.length || !!result.error}
           onClick={() => toggle(!saving)}
         >
