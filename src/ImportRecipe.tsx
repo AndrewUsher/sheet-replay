@@ -96,13 +96,18 @@ export function ImportRecipe({
       included.push({ ...recipe, name: customName ?? suggestions.get(recipe.id) ?? recipe.name });
   }
   const used = new Set(names);
-  const replacing = new Set<string>();
+  const replacementCounts = new Map<string, number>();
+  for (const target of replacements.values())
+    replacementCounts.set(target.id, (replacementCounts.get(target.id) ?? 0) + 1);
+  const repeated = new Map<string, number>();
+  for (const entry of draft ?? [])
+    repeated.set(entry.original, (repeated.get(entry.original) ?? 0) + 1);
   const conflicts = new Set<string>();
   for (const recipe of included) {
     const name = recipe.name.trim();
     if (replacements.has(recipe.id)) {
-      if (replacing.has(name)) conflicts.add(recipe.id);
-      replacing.add(name);
+      const target = replacements.get(recipe.id);
+      if (target && (replacementCounts.get(target.id) ?? 0) > 1) conflicts.add(recipe.id);
     } else if (used.has(name)) conflicts.add(recipe.id);
     used.add(name);
   }
@@ -178,8 +183,12 @@ export function ImportRecipe({
               <small>You can still change individual choices below.</small>
             </fieldset>
           )}
-          {draft.map((entry) => {
+          {draft.map((entry, index) => {
             const { recipe, selected, original, choice, target } = entry;
+            const label =
+              (repeated.get(original) ?? 0) > 1
+                ? original + " · backup entry " + (index + 1)
+                : original;
             return (
               <div key={recipe.id} className="import-entry">
                 {bulk && (
@@ -190,14 +199,14 @@ export function ImportRecipe({
                       disabled={busy}
                       onChange={(e) => edit(entry, { selected: e.target.checked })}
                     />
-                    {original}
+                    {label}
                   </label>
                 )}
                 {selected && target && (
                   <label>
-                    Already saved · {original}
+                    Already saved · {label}
                     <select
-                      aria-label={"Conflict for " + original}
+                      aria-label={"Conflict for " + label}
                       disabled={busy}
                       value={choice}
                       onChange={(e) => edit(entry, { choice: e.target.value as Choice })}
