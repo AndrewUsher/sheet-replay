@@ -83,3 +83,13 @@ test("Space splits padded names in the preview and after saving a recipe", async
   await expect(page.getByRole("cell", { name: "Alice", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "de la Cruz", exact: true })).toBeVisible();
 });
+
+test("wide CSVs scroll inside the preview on phones", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 820 });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Try sample" }).click();
+  const preview = page.getByRole("table", { name: "CSV preview" });
+  await expect(preview).toBeVisible();
+  expect(await preview.evaluate((table) => table.scrollWidth > window.innerWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
