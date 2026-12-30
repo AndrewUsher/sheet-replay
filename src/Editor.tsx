@@ -154,6 +154,7 @@ export function Editor({
         {saved && !dirty && <output>Saved {saved}</output>}
         {replay && !steps.length && (
           <Library
+            replayLabel="Apply to open CSV"
             replay={(recipe) => {
               if (!dirty || confirm("Discard unsaved steps and apply this recipe?")) replay(recipe);
             }}

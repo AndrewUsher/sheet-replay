@@ -8,7 +8,13 @@ import { useCallback, useEffect, useState } from "react";
 import { type Recipe, required } from "./engine";
 import { save, transact } from "./storage";
 
-export function Library({ replay }: { replay: (recipe: Recipe) => void }) {
+export function Library({
+  replay,
+  replayLabel = "Replay",
+}: {
+  replay: (recipe: Recipe) => void;
+  replayLabel?: string;
+}) {
   const [invalid, isolate] = useState<ReturnType<typeof readRecipes>["invalid"]>([]);
   const [list, update] = useState<Recipe[]>([]);
   const [error, fail] = useState("");
@@ -103,7 +109,7 @@ export function Library({ replay }: { replay: (recipe: Recipe) => void }) {
           </div>
           <div>
             <button type="button" className="primary" onClick={() => replay(r)}>
-              Replay
+              {replayLabel}
             </button>
             <details>
               <summary>Export recipe</summary>
