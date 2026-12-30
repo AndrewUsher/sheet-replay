@@ -10,7 +10,7 @@ import { Grid } from "./Grid";
 import { required, run, splitsOnWhitespace, type Step } from "./engine";
 import type { Sheet } from "./csv";
 
-import { describe } from "./describe";
+import { describeStep } from "./describe";
 export function Editor({
   closeFile,
   name,
@@ -127,7 +127,7 @@ export function Editor({
             const pending = result.broken !== undefined && i > result.broken;
             return (
               <li key={s.id}>
-                <strong>{describe(s)}</strong>
+                <strong>{describeStep(s)}</strong>
                 {[-1, 1].map((d) => (
                   <button
                     type="button"
@@ -199,7 +199,7 @@ export function Editor({
       </aside>
       {inspecting !== undefined && (
         <StepInspection
-          label={describe(steps[inspecting])}
+          label={describeStep(steps[inspecting])}
           input={evaluate(steps.slice(0, inspecting))}
           output={evaluate(steps.slice(0, inspecting + 1))}
           affected={output.counts[inspecting]}

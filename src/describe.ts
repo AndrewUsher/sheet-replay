@@ -1,5 +1,5 @@
 import { splitsOnWhitespace, type Step } from "./engine";
-export function describe(s: Step) {
+export function describeStep(s: Step) {
   switch (s.type) {
     case "Exclude":
       return "Exclude " + s.column + " = " + JSON.stringify(s.value);

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { describe } from "./describe";
+import { describeStep } from "./describe";
 import type { Result, Step } from "./engine";
 
 export function Review({
@@ -32,7 +32,7 @@ export function Review({
         <ol>
           {steps.map((s, i) => (
             <li key={s.id}>
-              {describe(s)} · {result.counts[i]} affected
+              {describeStep(s)} · {result.counts[i]} affected
             </li>
           ))}
         </ol>
@@ -90,7 +90,7 @@ export function Review({
             {warnings.slice(current * pageSize, (current + 1) * pageSize).map((w) => (
               <li key={w.record + "-" + w.step}>
                 <span>
-                  Step {w.step} · {describe(steps[w.step - 1])}
+                  Step {w.step} · {describeStep(steps[w.step - 1])}
                 </span>
                 <br />
                 Record {w.record} · {w.column} · {w.value} — {w.reason}

@@ -4,7 +4,7 @@ Clean a supplier CSV once. Save the steps as a Recipe and replay them next week,
 
 ## Run locally
 
-Use Node.js 24 LTS and pnpm 12.25.1. No credentials, environment file or connected services are needed.
+Use Node.js 26 LTS and pnpm 12.31.0. No credentials, environment file or connected services are needed.
 
 ```sh
 pnpm install --frozen-lockfile

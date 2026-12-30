@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { importDrafts, nextRecipeName } from "./recipeJSON";
-import { describe } from "./describe";
+import { describeStep } from "./describe";
 import { required, type Recipe, type Step } from "./engine";
 import { importRecipes } from "./storage";
 
@@ -316,10 +316,11 @@ function ReviewedRules({
       <ol>
         {recipe.steps.map((step, index) => (
           <li key={step.id}>
-            {describe(step)}
-            {compare && (!compare[index] || describe(step) !== describe(compare[index])) && (
-              <small>Differs at this position</small>
-            )}
+            {describeStep(step)}
+            {compare &&
+              (!compare[index] || describeStep(step) !== describeStep(compare[index])) && (
+                <small>Differs at this position</small>
+              )}
           </li>
         ))}
       </ol>

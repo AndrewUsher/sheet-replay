@@ -1,4 +1,4 @@
-import { describe } from "./describe";
+import { describeStep } from "./describe";
 import { useState } from "react";
 import { required, type Recipe, type Step } from "./engine";
 import { save } from "./storage";
@@ -67,7 +67,7 @@ export function Save({
       <h3>Review before saving</h3>
       <ol>
         {steps.map((s) => (
-          <li key={s.id}>{describe(s)}</li>
+          <li key={s.id}>{describeStep(s)}</li>
         ))}
       </ol>
       <p>Required columns · {required(steps).join(", ")}</p>

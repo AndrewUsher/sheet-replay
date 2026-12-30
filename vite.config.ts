@@ -1,4 +1,4 @@
-import { standalone } from "./standalone";
+import { standalone } from "./standalone.ts";
 import { defineConfig } from "vite";
 
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";

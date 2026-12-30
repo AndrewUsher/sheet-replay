@@ -1,6 +1,16 @@
-import { getCoreRowModel, getPaginationRowModel, useReactTable } from "@tanstack/react-table";
+import {
+  createPaginatedRowModel,
+  rowPaginationFeature,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table";
 import { useEffect, useMemo } from "react";
 import type { Sheet } from "./csv";
+
+const features = tableFeatures({
+  rowPaginationFeature,
+  paginatedRowModel: createPaginatedRowModel(),
+});
 
 export function Grid({
   sheet,
@@ -26,21 +36,20 @@ export function Grid({
       })),
     [sheet.headers],
   );
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: sheet.rows,
     columns,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     initialState: { pagination: { pageIndex: 0, pageSize: 50 } },
   });
   useEffect(() => {
     if (!jump) return;
     const index = sheet.records.indexOf(jump.record);
     if (index < 0) return;
-    table.setPageIndex(Math.floor(index / table.getState().pagination.pageSize));
+    table.setPageIndex(Math.floor(index / table.state.pagination.pageSize));
   }, [jump, sheet, table]);
   function pageBy(delta: number) {
-    const { pageIndex, pageSize } = table.getState().pagination;
+    const { pageIndex, pageSize } = table.state.pagination;
     const next = pageIndex + delta;
     table.setPageIndex(next);
     const record = sheet.records[next * pageSize];
@@ -58,7 +67,7 @@ export function Grid({
             <button type="button" disabled={!table.getCanPreviousPage()} onClick={() => pageBy(-1)}>
               Previous
             </button>{" "}
-            {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}{" "}
+            {table.state.pagination.pageIndex + 1} / {table.getPageCount()}{" "}
             <button type="button" disabled={!table.getCanNextPage()} onClick={() => pageBy(1)}>
               Next
             </button>
@@ -101,7 +110,7 @@ export function Grid({
                   {sheet.records[r.index]}
                   {kept && !kept.has(sheet.records[r.index]) ? " · Excluded" : ""}
                 </th>
-                {r.getVisibleCells().map((c) => (
+                {r.getAllCells().map((c) => (
                   <td key={c.id}>
                     {action ? (
                       <button
