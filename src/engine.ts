@@ -29,6 +29,36 @@ export type Result = Sheet & {
   error?: string;
   broken?: number;
 };
+export function runRows(
+  headers: unknown,
+  rows: unknown,
+  recipe: Pick<Recipe, "version" | "steps" | "sourceHeaders" | "excludeNewColumns">,
+): Result {
+  function invalid(error: string): Result {
+    return { headers: [], rows: [], records: [], warnings: [], counts: [], extra: [], error };
+  }
+
+  if (!Array.isArray(headers) || !headers.length)
+    return invalid("Provide at least one column header.");
+  const names = new Set<string>();
+  for (const header of headers) {
+    if (typeof header !== "string" || !header.trim() || header.trim() !== header)
+      return invalid("Headers must be nonempty, trimmed strings.");
+    if (names.has(header)) return invalid("Duplicate column " + header);
+    names.add(header);
+  }
+  if (!Array.isArray(rows)) return invalid("Provide an array of rows.");
+  for (const [index, row] of rows.entries()) {
+    if (!Array.isArray(row) || row.length !== headers.length)
+      return invalid("Wrong number of fields in record " + (index + 2));
+    for (const value of row) {
+      if (typeof value !== "string")
+        return invalid("Expected string values in record " + (index + 2));
+    }
+  }
+  return run({ headers, rows, records: rows.map((_, index) => index + 2) }, recipe);
+}
+
 export function run(
   input: Sheet,
   recipe: Pick<Recipe, "version" | "steps" | "sourceHeaders" | "excludeNewColumns">,

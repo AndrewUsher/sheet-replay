@@ -35,7 +35,7 @@ Expect three output rows. Mary’s surname is `van Buren`. Ali’s date stays `T
 
 ## Contract
 
-- Pass trimmed, unique, nonempty header strings and arrays of equal-width string values. Keep IDs as strings. The caller handles CSV parsing, validation and serialization.
+- Pass trimmed, unique, nonempty header strings and arrays of equal-width string values. Keep IDs as strings. The caller handles CSV parsing and serialization. The module validates its inputs before running. For example, duplicate headers produce a duplicate-column error, a short row produces a field-count error, and a numeric cell produces a string-value error. Each row diagnostic identifies its record number.
 - Check `error` first. A Blocking error prevents export. When present, `broken` is the zero-based index of the failed Step.
 - On success, `headers` and `rows` hold the output. `records` tracks original record numbers, counting the header as 1. `counts` lists affected rows in Step order. `extra` lists new headers.
 - Review `warnings` for retained values. Each contains the original record number, column, value, reason and one-based Step number. An empty result may still have headers.

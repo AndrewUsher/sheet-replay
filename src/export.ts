@@ -5,8 +5,7 @@ export function moduleSource(recipe: Recipe) {
     code,
     "const recipe = " + JSON.stringify(recipe, null, 2) + ";",
     "export default function replay(headers, rows) {",
-    "  const records = rows.map((_, i) => i + 2);",
-    "  return run({ headers, rows, records }, recipe);",
+    "  return runRows(headers, rows, recipe);",
     "}",
     "",
   ].join("\n");

@@ -40,3 +40,12 @@ test("the documented module example reproduces Monday 2", async () => {
   expect(result.rows).toEqual(fixture("expected").rows);
   expect(result.warnings).toHaveLength(1);
 });
+
+test("standalone modules diagnose invalid inputs before running", async () => {
+  const url = "data:text/javascript;base64," + Buffer.from(moduleSource(orders)).toString("base64");
+  const { default: replay } = await import(/* @vite-ignore */ url);
+  expect(replay(["A", "A"], []).error).toMatch(/Duplicate column A/);
+  expect(replay([" A"], []).error).toMatch(/trimmed strings/);
+  expect(replay(["A", "B"], [["one"]]).error).toMatch(/fields in record 2/);
+  expect(replay(["A"], [[1]]).error).toMatch(/string values in record 2/);
+});
