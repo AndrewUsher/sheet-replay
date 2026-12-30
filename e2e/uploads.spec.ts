@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { parseCSV } from "../src/csv";
 import { expect, test, type Page } from "@playwright/test";
 
 function upload(page: Page, name: string, data: string | Buffer) {
@@ -52,4 +54,25 @@ test("upload diagnoses invalid encoding and multiple dropped files", async ({ pa
   await upload(page, "semicolon.csv", 'ID;Note\n0001;"first; second"');
   await expect(page.getByRole("button", { name: "first; second" })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("spreadsheet-safe download escapes values while exact download preserves them", async ({
+  page,
+}) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  await upload(page, "formulas.csv", "=Header,Text\n=1+1,ordinary");
+  await page.getByRole("button", { name: "Save column order" }).click();
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  async function download(label: string) {
+    const pending = page.waitForEvent("download");
+    await page.getByRole("button", { name: label, exact: true }).click();
+    return parseCSV(readFileSync(await (await pending).path(), "utf8"));
+  }
+  const exact = await download("Download CSV");
+  expect(exact.headers).toEqual(["=Header", "Text"]);
+  expect(exact.rows).toEqual([["=1+1", "ordinary"]]);
+  await page.getByText("CSV download options", { exact: true }).click();
+  const safe = await download("Download spreadsheet-safe CSV");
+  expect(safe.headers).toEqual(["'=Header", "Text"]);
+  expect(safe.rows).toEqual([["'=1+1", "ordinary"]]);
 });
