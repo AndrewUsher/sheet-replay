@@ -10,25 +10,31 @@ import { Editor } from "../Editor";
 
 export const Route = createFileRoute("/")({ component: Home });
 function Home() {
-  function closeFile() {
-    setFile(undefined);
+  function cancelReplay() {
+    readVersion.current++;
     select(undefined);
     setError("");
+  }
+  function closeFile() {
+    setFile(undefined);
+    cancelReplay();
   }
   const [recipe, select] = useState<Recipe>();
   const [file, setFile] = useState<{ name: string; sheet: Sheet }>();
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const readVersion = useRef(0);
   async function open(f?: File) {
     if (!f) return;
+    const version = ++readVersion.current;
+    setError("");
     try {
       const sheet = parseCSV(
         new TextDecoder("utf-8", { fatal: true }).decode(await f.arrayBuffer()),
       );
-      setFile({ name: f.name, sheet });
-      setError("");
+      if (version === readVersion.current) setFile({ name: f.name, sheet });
     } catch (e) {
-      setError(String(e));
+      if (version === readVersion.current) setError(String(e));
     }
   }
   return (
@@ -66,7 +72,7 @@ function Home() {
           {recipe && (
             <div className="bar">
               <strong>Replay · {recipe.name}</strong>
-              <button type="button" onClick={() => select(undefined)}>
+              <button type="button" onClick={cancelReplay}>
                 Cancel replay
               </button>
             </div>
