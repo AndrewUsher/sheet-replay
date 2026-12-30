@@ -89,6 +89,10 @@ export function Review({
           <ul>
             {warnings.slice(current * pageSize, (current + 1) * pageSize).map((w) => (
               <li key={w.record + "-" + w.step}>
+                <span>
+                  Step {w.step} · {describe(steps[w.step - 1])}
+                </span>
+                <br />
                 Record {w.record} · {w.column} · {w.value} — {w.reason}
                 <button type="button" onClick={() => inspect(w.record)}>
                   Show record {w.record}
