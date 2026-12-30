@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { importDrafts } from "./recipeJSON";
+import { importDrafts, nextRecipeName } from "./recipeJSON";
 import { describe } from "./describe";
 import { required, type Recipe, type Step } from "./engine";
 import { importRecipes } from "./storage";
@@ -16,6 +16,7 @@ type Entry = {
   recipe: Recipe;
   selected: boolean;
   original: string;
+  customName?: string;
 };
 export function ImportRecipe({
   library,
@@ -73,15 +74,26 @@ export function ImportRecipe({
     set((current) => current?.map((item) => (item === entry ? { ...item, ...changes } : item)));
   }
   const selectedEntries = (draft ?? []).filter((entry) => entry.selected);
+  const reserved = new Set(names);
+  for (const entry of selectedEntries)
+    if (entry.choice === "keep" && entry.customName?.trim()) reserved.add(entry.customName.trim());
+  const suggestions = new Map<string, string>();
+  for (const entry of selectedEntries) {
+    if (entry.choice !== "keep" || entry.customName !== undefined) continue;
+    const name = nextRecipeName(entry.original, reserved);
+    suggestions.set(entry.recipe.id, name);
+    reserved.add(name);
+  }
   const matches = selectedEntries.filter((entry) => entry.target);
   const replacements = new Map<string, Recipe>();
   const included: Recipe[] = [];
-  for (const { choice, recipe, target } of selectedEntries) {
+  for (const { choice, recipe, target, customName } of selectedEntries) {
     if (choice === "skip") continue;
     if (choice === "replace" && target) {
       replacements.set(recipe.id, target);
       included.push({ ...recipe, name: target.name });
-    } else included.push(recipe);
+    } else
+      included.push({ ...recipe, name: customName ?? suggestions.get(recipe.id) ?? recipe.name });
   }
   const used = new Set(names);
   const replacing = new Set<string>();
@@ -204,8 +216,8 @@ export function ImportRecipe({
                     <input
                       required
                       disabled={busy}
-                      value={recipe.name}
-                      onChange={(e) => edit(entry, { recipe: { ...recipe, name: e.target.value } })}
+                      value={entry.customName ?? suggestions.get(recipe.id) ?? recipe.name}
+                      onChange={(e) => edit(entry, { customName: e.target.value })}
                     />
                   </label>
                 )}
@@ -218,7 +230,7 @@ export function ImportRecipe({
                   <p role="alert">
                     {choice === "replace"
                       ? "Only one entry can replace this recipe."
-                      : "This name is already in use. Choose another name."}
+                      : "Choose a unique recipe name. This name is already in use."}
                   </p>
                 )}
                 <details open={!bulk || choice === "replace"}>

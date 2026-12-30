@@ -41,6 +41,12 @@ export function parseRecipe(text: string) {
   return validate(decode(text));
 }
 
+export function nextRecipeName(original: string, used: ReadonlySet<string>) {
+  let name = original;
+  for (let i = 2; used.has(name); i++) name = original + " (" + i + ")";
+  return name;
+}
+
 export function importDrafts(text: string, names: string[]) {
   const data = decode(text);
   let entries: unknown[];
@@ -54,8 +60,7 @@ export function importDrafts(text: string, names: string[]) {
   return entries.map((entry, index) => {
     try {
       const recipe = validate(entry);
-      let name = recipe.name;
-      for (let i = 2; used.has(name); i++) name = recipe.name + " (" + i + ")";
+      const name = nextRecipeName(recipe.name, used);
       used.add(name);
       return { recipe: { ...recipe, name }, original: recipe.name };
     } catch (error) {
