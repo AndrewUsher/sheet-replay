@@ -68,8 +68,10 @@ export function Replay({
           </output>
           {result.extra.length > 0 && (
             <p>
-              New columns included in your download · {result.extra.join(", ")}. Choose Edit steps
-              to remove them.
+              {recipe.excludeNewColumns
+                ? "New columns excluded from download"
+                : "New columns included in your download"}{" "}
+              · {result.extra.join(", ")}. Choose Edit steps to change the recipe.
             </p>
           )}
           <Download name={name} result={result} />

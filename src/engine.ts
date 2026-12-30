@@ -8,6 +8,7 @@ export type Step = { id: string } & (
 );
 export type Recipe = {
   sourceHeaders?: string[];
+  excludeNewColumns?: boolean;
   id: string;
   name: string;
   updated: number;
@@ -30,7 +31,7 @@ export type Result = Sheet & {
 };
 export function run(
   input: Sheet,
-  recipe: Pick<Recipe, "version" | "steps" | "sourceHeaders">,
+  recipe: Pick<Recipe, "version" | "steps" | "sourceHeaders" | "excludeNewColumns">,
 ): Result {
   const result: Result = {
     headers: input.headers.slice(),
@@ -41,10 +42,16 @@ export function run(
     extra: [],
   };
   if (recipe.version !== 1) return { ...result, error: "Unsupported Recipe version" };
+  const inputs = new Set(recipe.sourceHeaders ?? required(recipe.steps));
+  result.extra = input.headers.filter((h) => !inputs.has(h));
+  if (recipe.excludeNewColumns && result.extra.length) {
+    const keep = result.headers.flatMap((header, index) => (inputs.has(header) ? [index] : []));
+    if (!keep.length) return { ...result, error: "No recognized incoming columns" };
+    result.headers = keep.map((index) => input.headers[index]);
+    result.rows = input.rows.map((row) => keep.map((index) => row[index]));
+  }
   const { error, broken, stages } = plan(result.headers, recipe.steps);
   if (error) return { ...result, error, broken };
-  const inputs = recipe.sourceHeaders ?? required(recipe.steps);
-  result.extra = input.headers.filter((h) => !inputs.includes(h));
   for (const { step: s, before, after } of stages) {
     let count = 0;
     const indices = after.map((name) => before.indexOf(name));

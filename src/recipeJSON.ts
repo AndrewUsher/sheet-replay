@@ -1,8 +1,8 @@
 import { plan, type Recipe } from "./engine";
 import { savedRecipe } from "./readRecipes";
 
-function portable({ version, name, sourceHeaders, steps }: Recipe) {
-  return { version, name, sourceHeaders, steps };
+function portable({ version, name, sourceHeaders, excludeNewColumns, steps }: Recipe) {
+  return { version, name, sourceHeaders, excludeNewColumns, steps };
 }
 export function recipeJSON(recipe: Recipe) {
   return JSON.stringify(portable(recipe), null, 2);

@@ -12,6 +12,19 @@ test("standalone module has matching results and diagnostics", async () => {
   }
 });
 
+test("standalone modules honor the saved new-column policy", async () => {
+  const sourceHeaders = fixture("monday-1").headers;
+  const recipe = { ...orders, sourceHeaders, excludeNewColumns: true };
+  const input = fixture("monday-2");
+  input.headers.push("Region");
+  for (const row of input.rows) row.push("West");
+  const url = "data:text/javascript;base64," + Buffer.from(moduleSource(recipe)).toString("base64");
+  const { default: replay } = await import(/* @vite-ignore */ url);
+  const result = replay(input.headers, input.rows);
+  expect(result).toEqual(run(input, recipe));
+  expect(result.headers).not.toContain("Region");
+});
+
 import guide from "../docs/javascript.md?raw";
 test("the documented module example reproduces Monday 2", async () => {
   const url = "data:text/javascript;base64," + Buffer.from(moduleSource(orders)).toString("base64");

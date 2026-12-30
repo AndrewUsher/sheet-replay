@@ -21,7 +21,7 @@ Open [localhost:3000](http://localhost:3000). Use one UTF-8 file with unique, no
 4. Save the seven steps as **Supplier orders**. Reload the page, choose **Replay** and open [Monday 2](docs/demo/monday-2.csv).
 5. Inspect the warning for Ali Khan, compare Before and After and download the result. Expect [three orders](docs/demo/expected.csv), including Ali’s original TBC value.
 
-A missing input or conflicting output blocks Replay. Choose another file or edit the steps and save a copy. Columns absent from the original file are retained and flagged.
+A missing input or conflicting output blocks Replay. Choose another file or edit the steps and save a copy. Columns absent from the original file are retained and flagged by default. In the editor, choose **Exclude new columns on Replay** to save a recipe that omits those fields from the cleaned file. Replay lists the excluded columns and still shows them in Before.
 
 ## Share or restore a recipe
 

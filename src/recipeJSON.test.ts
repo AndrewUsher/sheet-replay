@@ -41,3 +41,17 @@ test("reject empty, incompatible and partially invalid backups", () => {
     /Recipe 2/,
   );
 });
+
+test("portable recipes can exclude unexpected source columns", () => {
+  const sourceHeaders = fixture("monday-1").headers;
+  const input = fixture("monday-2");
+  input.headers.push("Region");
+  for (const row of input.rows) row.push("West");
+  const saved = { ...orders, sourceHeaders };
+  expect(run(input, saved).headers).toContain("Region");
+  const copy = parseRecipe(recipeJSON({ ...saved, excludeNewColumns: true }));
+  const result = run(input, copy);
+  expect(result.extra).toEqual(["Region"]);
+  expect(result.headers).not.toContain("Region");
+  expect(result.rows).toEqual(fixture("expected").rows);
+});

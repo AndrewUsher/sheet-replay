@@ -7,7 +7,7 @@ import { Save } from "./Save";
 import { useDraft } from "./useDraft";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { Grid } from "./Grid";
-import { run, type Step } from "./engine";
+import { required, run, type Step } from "./engine";
 import type { Sheet } from "./csv";
 
 import { describe } from "./describe";
@@ -25,14 +25,34 @@ export function Editor({
   replay?: (recipe: Recipe) => void;
 }) {
   const { steps, change, move, undo, redo, markSaved, dirty } = useDraft(original?.steps ?? []);
+  const [excludeNewColumns, setExcludeNewColumns] = useState(original?.excludeNewColumns ?? false);
+  const [savedColumnPolicy, markColumnPolicySaved] = useState(excludeNewColumns);
+  const sourceHeaders = useMemo(() => {
+    if (!excludeNewColumns || !original) return sheet.headers;
+    return original.sourceHeaders ?? required(original.steps);
+  }, [excludeNewColumns, original, sheet.headers]);
+  const unsaved = dirty || excludeNewColumns !== savedColumnPolicy;
   const [warningRecord, showWarningRecord] = useState<{ record: number }>();
   const [inspecting, inspect] = useState<number>();
   const [draft, set] = useState<Step>();
   const [saving, toggle] = useState(false);
   const [saved, notice] = useState("");
   const index = steps.findIndex((s) => s.id === draft?.id);
-  const evaluate = (list: Step[]) => run(sheet, { version: 1, steps: list });
-  const result = useMemo(() => run(sheet, { version: 1, steps }), [sheet, steps]);
+  const evaluate = (list: Step[]) =>
+    run(sheet, { version: 1, steps: list, sourceHeaders, excludeNewColumns });
+  useEffect(() => {
+    if (!unsaved || dirty) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved, dirty]);
+  const result = useMemo(
+    () => run(sheet, { version: 1, steps, sourceHeaders, excludeNewColumns }),
+    [sheet, steps, sourceHeaders, excludeNewColumns],
+  );
   const output = result.broken === undefined ? result : evaluate(steps.slice(0, result.broken));
   function action(column: string, value?: string) {
     const id = crypto.randomUUID();
@@ -69,12 +89,23 @@ export function Editor({
         <button
           type="button"
           onClick={() => {
-            if (!dirty || confirm("Discard unsaved steps and close this file?")) closeFile();
+            if (!unsaved || confirm("Discard unsaved steps and close this file?")) closeFile();
           }}
         >
           Close file
         </button>
         <h2>Recipe steps</h2>
+        <label>
+          <input
+            type="checkbox"
+            checked={excludeNewColumns}
+            onChange={(e) => setExcludeNewColumns(e.target.checked)}
+          />
+          Exclude new columns on Replay
+        </label>
+        {excludeNewColumns && result.extra.length > 0 && (
+          <p>New columns excluded from download · {result.extra.join(", ")}</p>
+        )}
         <button type="button" disabled={!undo} onClick={undo}>
           Undo
         </button>
@@ -141,22 +172,25 @@ export function Editor({
         </button>
         {saving && !result.error && !!steps.length && (
           <Save
-            sourceHeaders={sheet.headers}
+            sourceHeaders={sourceHeaders}
+            excludeNewColumns={excludeNewColumns}
             original={original}
             steps={steps}
             onSave={(r) => {
               markSaved(steps);
+              markColumnPolicySaved(excludeNewColumns);
               notice(r.name);
               toggle(false);
             }}
           />
         )}
-        {saved && !dirty && <output>Saved {saved}</output>}
+        {saved && !unsaved && <output>Saved {saved}</output>}
         {replay && !steps.length && (
           <Library
             replayLabel="Apply to open CSV"
             replay={(recipe) => {
-              if (!dirty || confirm("Discard unsaved steps and apply this recipe?")) replay(recipe);
+              if (!unsaved || confirm("Discard unsaved steps and apply this recipe?"))
+                replay(recipe);
             }}
           />
         )}

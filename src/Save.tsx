@@ -5,12 +5,14 @@ import { save } from "./storage";
 export function Save({
   steps,
   sourceHeaders,
+  excludeNewColumns,
   onSave,
   original,
 }: {
   original?: Recipe;
   steps: Step[];
   sourceHeaders: string[];
+  excludeNewColumns: boolean;
   onSave: (recipe: Recipe) => void;
 }) {
   const [name, setName] = useState(original ? original.name + " copy" : "");
@@ -25,6 +27,7 @@ export function Save({
           id: overwrite && original ? original.id : crypto.randomUUID(),
           version: 1,
           sourceHeaders,
+          excludeNewColumns: excludeNewColumns || undefined,
           name: overwrite && original ? original.name : name,
           steps,
           updated: 0,
@@ -65,6 +68,9 @@ export function Save({
         ))}
       </ol>
       <p>Required columns · {required(steps).join(", ")}</p>
+      {excludeNewColumns && (
+        <p>Replay excludes columns outside these source headers · {sourceHeaders.join(", ")}</p>
+      )}
       <p>
         Source headers, step settings and filter values are stored in this browser. Clearing site
         data removes saved recipes.
