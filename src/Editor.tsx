@@ -122,7 +122,13 @@ export function Editor({
           />
         )}
         {saved && !dirty && <output>Saved {saved}</output>}
-        {replay && !steps.length && <Library replay={replay} />}
+        {replay && !steps.length && (
+          <Library
+            replay={(recipe) => {
+              if (!dirty || confirm("Discard unsaved steps and apply this recipe?")) replay(recipe);
+            }}
+          />
+        )}
       </aside>
       {draft && (
         <Rule
