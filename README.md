@@ -47,6 +47,17 @@ pnpm e2e
 
 The browser suite starts the production build on port 4174. Rebuild after changes. Use `pnpm test:watch` for Vitest and `pnpm format` for Oxfmt. The check command verifies formatting, Biome lint and TypeScript.
 
+## Benchmark Replay
+
+Run `node scripts/benchmark-replay.mjs` with Node.js 24 or newer. The script generates tall and wide sheets, warms up the engine, and times five runs of six mixed steps. Input generation and CSV parsing are outside the measurement.
+
+Example baseline from v26.15.1 · darwin/arm64 · Apple M1 Pro:
+
+| Input                     |   Median |          Range |
+| ------------------------- | -------: | -------------: |
+| 100,000 rows × 12 columns | 159.1 ms | 143.5–171.1 ms |
+| 10,000 rows × 200 columns |  55.1 ms |   54.3–76.6 ms |
+
 ## Reference
 
 - [Standalone JavaScript example](docs/javascript.md)
