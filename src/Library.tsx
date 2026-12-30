@@ -48,7 +48,7 @@ export function Library({
         const copy = action === "Duplicate";
         const name = prompt("Recipe name", copy ? r.name + " copy" : r.name);
         if (name === null) return;
-        await save({ ...r, id: copy ? crypto.randomUUID() : r.id, name });
+        await save({ ...r, id: copy ? crypto.randomUUID() : r.id, name }, copy ? undefined : r);
       }
       await refresh();
     } catch (e) {

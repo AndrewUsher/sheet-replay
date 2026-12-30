@@ -24,6 +24,7 @@ export function Editor({
   closeFile: () => void;
   replay?: (recipe: Recipe) => void;
 }) {
+  const [savedOriginal, setSavedOriginal] = useState(original);
   const { steps, change, move, undo, redo, markSaved, dirty } = useDraft(original?.steps ?? []);
   const [excludeNewColumns, setExcludeNewColumns] = useState(original?.excludeNewColumns ?? false);
   const [savedColumnPolicy, markColumnPolicySaved] = useState(excludeNewColumns);
@@ -174,9 +175,10 @@ export function Editor({
           <Save
             sourceHeaders={sourceHeaders}
             excludeNewColumns={excludeNewColumns}
-            original={original}
+            original={savedOriginal}
             steps={steps}
             onSave={(r) => {
+              if (r.id === savedOriginal?.id) setSavedOriginal(r);
               markSaved(steps);
               markColumnPolicySaved(excludeNewColumns);
               notice(r.name);

@@ -23,15 +23,18 @@ export function Save({
     wait(true);
     try {
       onSave(
-        await save({
-          id: overwrite && original ? original.id : crypto.randomUUID(),
-          version: 1,
-          sourceHeaders,
-          excludeNewColumns: excludeNewColumns || undefined,
-          name: overwrite && original ? original.name : name,
-          steps,
-          updated: 0,
-        }),
+        await save(
+          {
+            id: overwrite && original ? original.id : crypto.randomUUID(),
+            version: 1,
+            sourceHeaders,
+            excludeNewColumns: excludeNewColumns || undefined,
+            name: overwrite && original ? original.name : name,
+            steps,
+            updated: 0,
+          },
+          overwrite ? original : undefined,
+        ),
       );
     } catch (e) {
       fail("Could not save. " + String(e));

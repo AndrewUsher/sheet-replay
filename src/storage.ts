@@ -28,12 +28,40 @@ export function transact<T>(
     };
   });
 }
-export async function save(recipe: Recipe) {
+function isCurrent(current: Recipe | undefined, expected: Recipe) {
+  return current?.updated === expected.updated && current.name === expected.name;
+}
+
+export async function save(recipe: Recipe, expected?: Recipe) {
   const name = recipe.name.trim();
   if (!name || !recipe.steps.length) throw Error("Add a name and at least one step");
-  const saved = { ...recipe, name, updated: Date.now() };
-  await transact("readwrite", (store) => store.put(saved));
-  return saved;
+  const saved = { ...recipe, name, updated: Math.max(Date.now(), (expected?.updated ?? 0) + 1) };
+  if (!expected) {
+    await transact("readwrite", (store) => store.add(saved));
+    return saved;
+  }
+  let stale = false;
+  try {
+    await transact("readwrite", (store) => {
+      const request = store.get(expected.id);
+      request.onsuccess = () => {
+        if (!isCurrent(request.result, expected)) {
+          stale = true;
+          store.transaction.abort();
+        } else {
+          store.put({ ...saved, id: expected.id });
+        }
+      };
+      return request;
+    });
+  } catch (error) {
+    if (stale)
+      throw Error(
+        "This recipe changed or was deleted in another tab. You can save your edits as a copy.",
+      );
+    throw error;
+  }
+  return { ...saved, id: expected.id };
 }
 
 // Check the reviewed identity and revision inside the same transaction as the writes.
@@ -55,12 +83,12 @@ export async function importRecipes(recipes: Recipe[], replacements: ReadonlyMap
             continue;
           }
           const current = existing.get(target.id);
-          if (!current || current.updated !== target.updated || current.name !== copy.name) {
+          if (!isCurrent(current, target) || target.name !== copy.name) {
             stale = true;
             store.transaction.abort();
             return;
           }
-          store.put({ ...copy, id: target.id });
+          store.put({ ...copy, id: target.id, updated: Math.max(updated, target.updated + 1) });
         }
       };
       return request;
