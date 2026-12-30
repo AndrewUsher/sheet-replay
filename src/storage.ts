@@ -1,4 +1,24 @@
 import type { Recipe } from "./engine";
+const libraryChannel = "sheet-replay-library";
+
+export function watchLibrary(refresh: () => void) {
+  window.addEventListener("focus", refresh);
+  const channel =
+    typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel(libraryChannel);
+  channel?.addEventListener("message", refresh);
+  return () => {
+    window.removeEventListener("focus", refresh);
+    channel?.close();
+  };
+}
+
+function notifyLibrary() {
+  if (typeof BroadcastChannel === "undefined") return;
+  const channel = new BroadcastChannel(libraryChannel);
+  channel.postMessage("library changed");
+  channel.close();
+}
+
 export function transact<T>(
   mode: IDBTransactionMode,
   operation: (store: IDBObjectStore) => IDBRequest<T>,
@@ -15,7 +35,10 @@ export function transact<T>(
       try {
         const tx = db.transaction("recipes", mode);
         const request = operation(tx.objectStore("recipes"));
-        tx.oncomplete = () => resolve(request.result);
+        tx.oncomplete = () => {
+          resolve(request.result);
+          if (mode === "readwrite") notifyLibrary();
+        };
         tx.onabort = () =>
           reject(
             tx.error?.name === "ConstraintError" ? Error("Choose a unique Recipe name") : tx.error,

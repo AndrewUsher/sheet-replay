@@ -235,8 +235,8 @@ test("bulk backup restores independent copies and rolls back concurrent conflict
     tab.once("dialog", (d) => d.accept("Conflict"));
     await tab.getByRole("button", { name: "Duplicate" }).first().click();
     await expect(tab.locator("article")).toHaveCount(3);
-    await click("Import 2 recipes");
     await expect(other.getByRole("alert")).toContainText("unique");
+    await expect(other.getByRole("button", { name: "Import 2 recipes" })).toBeDisabled();
     await other.reload();
     await expect(other.locator("article")).toHaveCount(3);
     await expect(other.getByText(data.recipes[0].name + " (2)", { exact: true })).toHaveCount(0);

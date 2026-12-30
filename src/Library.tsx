@@ -4,9 +4,9 @@ import guide from "../docs/javascript.md?url";
 import { readRecipes } from "./readRecipes";
 import { download } from "./Download";
 import { moduleSource } from "./export";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type Recipe, required } from "./engine";
-import { save, transact } from "./storage";
+import { save, transact, watchLibrary } from "./storage";
 
 export function Library({
   replay,
@@ -24,20 +24,28 @@ export function Library({
     recipe.name.toLocaleLowerCase().includes(query),
   );
   const [error, fail] = useState("");
+  const refreshId = useRef(0);
   const refresh = useCallback(async () => {
+    const id = ++refreshId.current;
     try {
       const { valid: recipes, invalid } = readRecipes(
         await transact("readonly", (store) => store.getAll()),
       );
+      if (id !== refreshId.current) return;
       isolate(invalid);
       update(recipes.sort((a, b) => b.updated - a.updated));
       fail("");
     } catch (e) {
-      fail(String(e));
+      if (id === refreshId.current) fail(String(e));
     }
   }, []);
   useEffect(() => {
+    const unsubscribe = watchLibrary(refresh);
     refresh();
+    return () => {
+      unsubscribe();
+      refreshId.current++;
+    };
   }, [refresh]);
   async function manage(r: Recipe, action: string) {
     try {
