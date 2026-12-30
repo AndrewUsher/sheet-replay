@@ -81,7 +81,13 @@ function Home() {
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
-              open(e.dataTransfer.files[0]);
+              const files = e.dataTransfer.files;
+              if (files.length > 1) {
+                readVersion.current++;
+                setError("Drop one CSV at a time, or use Choose CSV.");
+                return;
+              }
+              open(files[0]);
             }}
           >
             <FileUp size={36} />
