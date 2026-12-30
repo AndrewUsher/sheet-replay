@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [localhost:3000](http://localhost:3000). Use one UTF-8 comma-separated file with unique, nonempty column headers. All fields are strings. Files are processed in memory, so large inputs are limited by the browser’s available memory.
+Open [localhost:3000](http://localhost:3000). Use one UTF-8 comma-separated file with unique, nonempty column headers. All fields are strings. Preview rows and warnings use logical CSV record numbers. Blank records are skipped but still count toward the number, and a line break inside a quoted cell stays in the same record. Files are processed in memory, so large inputs are limited by the browser’s available memory.
 
 ## Try both Mondays
 

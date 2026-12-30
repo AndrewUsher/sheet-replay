@@ -9,7 +9,7 @@ test("CSV retains string values and logical record numbers", () => {
       ["0001", "a,b"],
       ["0002", "a\nb"],
     ],
-    records: [2, 3],
+    records: [2, 4],
   });
   for (const n of [1, 2])
     assert.equal(
@@ -21,4 +21,9 @@ test("bad files fail before editing", () => {
   for (const text of ["", "A, ", "A, A", "A,B\nx", 'A\n"oops'])
     assert.throws(() => parseCSV(text), /record/i);
   assert.deepEqual(parseCSV("A,B").rows, []);
+});
+
+test("width errors count blank records and quoted newlines consistently", () => {
+  assert.throws(() => parseCSV('A,B\n1,"two\nlines"\n\nwrong'), /record 4/);
+  assert.throws(() => parseCSV('A,B\n1,"two\nlines"\n\n2,"malformed'), /record 4/i);
 });
