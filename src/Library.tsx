@@ -141,7 +141,8 @@ export function Library({
           <div>
             <strong>{r.name}</strong>
             <small>
-              {r.steps.length} steps · {new Date(r.updated).toLocaleString()}
+              {r.steps.length} {r.steps.length === 1 ? "step" : "steps"}{" "}
+              <span>{new Date(r.updated).toLocaleString()}</span>
             </small>
             <small>Requires {required(r.steps).join(", ")}</small>
           </div>
