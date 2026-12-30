@@ -147,7 +147,7 @@ export function Library({
             <small>Requires {required(r.steps).join(", ")}</small>
           </div>
           <div>
-            <button type="button" className="primary" onClick={() => replay(r)}>
+            <button type="button" onClick={() => replay(r)}>
               {replayLabel}
             </button>
             <details>
