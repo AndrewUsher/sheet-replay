@@ -16,5 +16,5 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit --only-shell
       - run: pnpm e2e

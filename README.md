@@ -41,11 +41,11 @@ Closing the file or reloading clears the active workspace. Saved Recipes live in
 pnpm check
 pnpm test
 pnpm build
-pnpm exec playwright install chromium --only-shell
+pnpm exec playwright install chromium firefox webkit --only-shell
 pnpm e2e
 ```
 
-The browser suite starts the production build on port 4174. Rebuild after changes. Use `pnpm test:watch` for Vitest and `pnpm format` for Oxfmt. The check command verifies formatting, Biome lint and TypeScript.
+The browser suite starts the production build on port 4174. The core workflow runs in Chromium, Firefox and WebKit. Run `pnpm e2e --project chromium` to use Chromium alone. Rebuild after changes. Use `pnpm test:watch` for Vitest and `pnpm format` for Oxfmt. The check command verifies formatting, Biome lint and TypeScript.
 
 ## Benchmark Replay
 
