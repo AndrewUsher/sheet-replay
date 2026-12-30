@@ -18,6 +18,7 @@ export const savedRecipe: z.ZodType<Recipe> = z.object({
           ...single,
           type: z.literal("Split"),
           delimiter: z.string().min(1),
+          literalDelimiter: z.literal(true).optional(),
           left: label,
           right: label,
         }),

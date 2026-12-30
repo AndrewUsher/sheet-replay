@@ -2,10 +2,21 @@ import type { Sheet } from "./csv.ts";
 export type Step = { id: string } & (
   | { type: "Rename"; column: string; to: string }
   | { type: "Remove" | "Trim" | "Reorder"; columns: string[] }
-  | { type: "Split"; column: string; delimiter: string; left: string; right: string }
+  | {
+      type: "Split";
+      column: string;
+      delimiter: string;
+      literalDelimiter?: true;
+      left: string;
+      right: string;
+    }
   | { type: "Exclude"; column: string; value: string }
   | { type: "Date"; column: string; format: "DD/MM/YYYY" | "MM/DD/YYYY" | "YYYY-MM-DD" }
 );
+export function splitsOnWhitespace(step: Extract<Step, { type: "Split" }>) {
+  return step.delimiter === " " && !step.literalDelimiter;
+}
+
 export type Recipe = {
   sourceHeaders?: string[];
   excludeNewColumns?: boolean;
@@ -122,10 +133,14 @@ export function run(
           break;
         }
         case "Split": {
-          const j = before.indexOf(s.column),
-            value = row[j],
-            at = value.indexOf(s.delimiter);
-          const valid = at > 0 && at + s.delimiter.length < value.length;
+          const j = before.indexOf(s.column);
+          const value = row[j];
+          const whitespace = splitsOnWhitespace(s);
+          const text = whitespace ? value.trim() : value;
+          const match = whitespace ? /\s+/.exec(text) : null;
+          const at = whitespace ? (match?.index ?? -1) : text.indexOf(s.delimiter);
+          const end = at + (match?.[0].length ?? s.delimiter.length);
+          const valid = at > 0 && end < text.length;
           if (valid) count++;
           else if (value)
             result.warnings.push({
@@ -137,8 +152,8 @@ export function run(
             });
           next = [
             ...row.slice(0, j),
-            valid ? value.slice(0, at) : value,
-            valid ? value.slice(at + s.delimiter.length) : "",
+            valid ? text.slice(0, at) : value,
+            valid ? text.slice(end) : "",
             ...row.slice(j + 1),
           ];
           break;

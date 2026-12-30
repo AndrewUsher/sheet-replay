@@ -55,3 +55,19 @@ test("portable recipes can exclude unexpected source columns", () => {
   expect(result.headers).not.toContain("Region");
   expect(result.rows).toEqual(fixture("expected").rows);
 });
+
+test("a portable recipe preserves an explicitly literal space delimiter", () => {
+  const steps = [
+    {
+      id: "1",
+      type: "Split",
+      column: "Name",
+      delimiter: " ",
+      literalDelimiter: true,
+      left: "First",
+      right: "Last",
+    },
+  ] as const;
+  const copy = parseRecipe(recipeJSON({ ...orders, steps: [...steps] }));
+  expect(copy.steps).toEqual(steps);
+});

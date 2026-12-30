@@ -7,7 +7,7 @@ import { Save } from "./Save";
 import { useDraft } from "./useDraft";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { Grid } from "./Grid";
-import { required, run, type Step } from "./engine";
+import { required, run, splitsOnWhitespace, type Step } from "./engine";
 import type { Sheet } from "./csv";
 
 import { describe } from "./describe";
@@ -368,9 +368,35 @@ function Rule({
       {s.type === "Split" && (
         <>
           <label>
-            Delimiter
-            <input value={s.delimiter} onChange={(e) => set({ ...s, delimiter: e.target.value })} />
+            Split on
+            <select
+              value={splitsOnWhitespace(s) ? "space" : "exact"}
+              onChange={(e) =>
+                set(
+                  e.target.value === "space"
+                    ? { ...s, delimiter: " ", literalDelimiter: undefined }
+                    : { ...s, delimiter: "", literalDelimiter: true },
+                )
+              }
+            >
+              <option value="space">Space</option>
+              <option value="exact">Exact delimiter</option>
+            </select>
           </label>
+          {splitsOnWhitespace(s) ? (
+            <p>
+              Ignores surrounding whitespace and splits at the first run of spaces or other
+              whitespace.
+            </p>
+          ) : (
+            <label>
+              Delimiter
+              <input
+                value={s.delimiter}
+                onChange={(e) => set({ ...s, delimiter: e.target.value })}
+              />
+            </label>
+          )}
           <label>
             Left column
             <input value={s.left} onChange={(e) => set({ ...s, left: e.target.value })} />

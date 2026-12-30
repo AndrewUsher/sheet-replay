@@ -51,3 +51,35 @@ test("inspect and repair warnings, then apply a saved recipe to the open file", 
   await expect(page.getByRole("heading", { name: "dates.csv" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Trim dates · Replay results/ })).toBeVisible();
 });
+
+test("Space splits padded names in the preview and after saving a recipe", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const upload = (name: string, text: string) =>
+    page.locator("input[accept*='.csv']").setInputFiles({
+      name,
+      mimeType: "text/csv",
+      buffer: Buffer.from(text),
+    });
+  await upload("names.csv", "Name\n  Mary   van Buren  ");
+  await button("Name").click();
+  await button("Split").click();
+  const dialog = page.getByRole("dialog", { name: "Configure step" });
+  const mode = dialog.getByLabel("Split on");
+  await expect(mode).toHaveValue("space");
+  await expect(dialog.getByRole("cell", { name: "Mary · van Buren", exact: true })).toBeVisible();
+  await mode.selectOption("exact");
+  await dialog.getByLabel("Delimiter", { exact: true }).fill(" ");
+  await expect(dialog.getByText("0 affected · 1 warnings")).toBeVisible();
+  await mode.selectOption("space");
+  await button("Apply").click();
+  await button("Save recipe").click();
+  await page.getByLabel("Recipe name").fill("Split names");
+  await button("Save locally").click();
+  await expect(page.getByText("Saved Split names", { exact: true })).toBeVisible();
+  await page.reload();
+  await button("Replay").click();
+  await upload("new-names.csv", "Name\n  Alice\tde la Cruz  ");
+  await expect(page.getByRole("cell", { name: "Alice", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "de la Cruz", exact: true })).toBeVisible();
+});

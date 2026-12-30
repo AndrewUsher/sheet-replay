@@ -49,15 +49,26 @@ test("split once, preserve incomplete values", () => {
     left: "First",
     right: "Last",
   };
-  const r = execute("X,Y\nMary van Buren,1\nCher,2\n,3\nLee ,4", s);
+  const text =
+    "X,Y\nMary van Buren,1\nCher,2\n,3\nLee ,4\n  Ana   de  la Cruz  ,5\nJo\tPark,6\nAli\u00a0Khan,7";
+  const r = execute(text, s);
   assert.deepEqual(r.rows, [
     ["Mary", "van Buren", "1"],
     ["Cher", "", "2"],
     ["", "", "3"],
     ["Lee ", "", "4"],
+    ["Ana", "de  la Cruz", "5"],
+    ["Jo", "Park", "6"],
+    ["Ali", "Khan", "7"],
   ]);
   assert.equal(r.warnings.length, 2);
   assert.ok(execute("X,Last", s).error);
+  assert.deepEqual(execute(text, { ...s, literalDelimiter: true }).rows.slice(4), [
+    ["  Ana   de  la Cruz  ", "", "5"],
+    ["Jo\tPark", "", "6"],
+    ["Ali\u00a0Khan", "", "7"],
+  ]);
+  assert.deepEqual(execute("X\na::b::c", { ...s, delimiter: "::" }).rows, [["a", "b::c"]]);
 });
 test("strict dates preserve invalid and empty values", () => {
   const date: Step = { id: "1", type: "Date", column: "Date", format: "DD/MM/YYYY" };
