@@ -183,7 +183,7 @@ dialog {
   border: 0;
   border-radius: 16px;
   color: inherit;
-  box-shadow: 0 20px 80px #12352b44;
+  box-shadow: 0 12px 36px #0002;
 }
 dialog::backdrop {
   background: #132d2866;
