@@ -54,8 +54,8 @@ test("one recipe cleans both Mondays", async ({ page }) => {
 
 test("customer data stays in memory and offline", async ({ page, context }) => {
   const marker = crypto.randomUUID();
-  const requests: string[] = [];
-  page.on("request", (req) => requests.push(req.url() + " " + (req.postData() ?? "")));
+  const requests: { url: string; body: string | null }[] = [];
+  page.on("request", (req) => requests.push({ url: req.url(), body: req.postData() }));
   await page.goto("/", { waitUntil: "networkidle" });
   const choose = () =>
     page.locator("input[accept*='.csv']").setInputFiles({
@@ -64,6 +64,7 @@ test("customer data stays in memory and offline", async ({ page, context }) => {
       buffer: Buffer.from("Customer,Status\n" + marker + ",Open\nExample,Cancelled"),
     });
   const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await context.setOffline(true);
   await choose();
   await click("Cancelled");
   await click("Apply");
@@ -87,11 +88,13 @@ test("customer data stays in memory and offline", async ({ page, context }) => {
   const js = page.waitForEvent("download");
   await click("Download JavaScript");
   expect(readFileSync(await (await js).path(), "utf8")).not.toContain(marker);
+  await context.setOffline(false);
   await page.reload();
   await expect(page.getByText("Local only", { exact: true })).toBeVisible();
   await expect(page.getByText(marker)).toHaveCount(0);
-  expect(requests.join(" ")).not.toContain(marker);
-  for (const request of requests) expect(request).toMatch(/^http:\/\/127\.0\.0\.1:4174\//);
+  expect(JSON.stringify(requests)).not.toContain(marker);
+  for (const request of requests)
+    expect(new URL(request.url).origin).toBe(new URL(page.url()).origin);
   expect(JSON.stringify(await context.storageState({ indexedDB: true }))).not.toContain(marker);
   expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain(marker);
 });

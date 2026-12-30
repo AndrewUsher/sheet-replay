@@ -2,16 +2,17 @@ import { Replay } from "../Replay";
 import type { Recipe } from "../engine";
 import { Library } from "../Library";
 import { createFileRoute } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FileUp, ShieldCheck, Sheet as Logo } from "lucide-react";
 import sample from "../../docs/demo/monday-1.csv?raw";
-import { readCSV, type Delimiter, type Sheet } from "../csv";
+import type { Delimiter, Sheet } from "../csv";
+import { openCSV } from "../openCSV";
 import { Editor } from "../Editor";
 
 export const Route = createFileRoute("/")({ component: Home });
 function Home() {
   function cancelReplay() {
-    readVersion.current++;
+    cancelRead();
     select(undefined);
     setError("");
   }
@@ -24,16 +25,30 @@ function Home() {
   const [error, setError] = useState("");
   const [delimiter, setDelimiter] = useState<Delimiter>(",");
   const input = useRef<HTMLInputElement>(null);
-  const readVersion = useRef(0);
+  const read = useRef<AbortController>(undefined);
+  const [pending, setPending] = useState("");
+  useEffect(() => () => read.current?.abort(), []);
+  function cancelRead() {
+    read.current?.abort();
+    setPending("");
+  }
   async function open(f?: File, separator = delimiter) {
     if (!f) return;
-    const version = ++readVersion.current;
+    read.current?.abort();
+    const controller = new AbortController();
+    read.current = controller;
+    setPending(f.name);
     setError("");
     try {
-      const sheet = await readCSV(f, separator);
-      if (version === readVersion.current) setFile({ name: f.name, sheet });
+      const sheet = await openCSV(f, separator, controller.signal);
+      if (!controller.signal.aborted) {
+        setDelimiter(",");
+        setFile({ name: f.name, sheet });
+      }
     } catch (e) {
-      if (version === readVersion.current) setError(e instanceof Error ? e.message : String(e));
+      if (!controller.signal.aborted) setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      if (read.current === controller) setPending("");
     }
   }
   return (
@@ -84,7 +99,7 @@ function Home() {
               e.preventDefault();
               const files = e.dataTransfer.files;
               if (files.length > 1) {
-                readVersion.current++;
+                cancelRead();
                 setError("Drop one CSV at a time, or use Choose CSV.");
                 return;
               }
@@ -118,11 +133,21 @@ function Home() {
             <button type="button" onClick={() => open(new File([sample], "monday-1.csv"), ",")}>
               Try sample
             </button>
+            {pending && (
+              <div>
+                <output>Reading {pending}…</output>
+                <button type="button" onClick={cancelRead}>
+                  Cancel file read
+                </button>
+              </div>
+            )}
             {error && <p role="alert">{error}</p>}
           </section>
           {!recipe && (
             <Library
               replay={(r) => {
+                cancelRead();
+                setError("");
                 select(r);
                 input.current?.click();
               }}
