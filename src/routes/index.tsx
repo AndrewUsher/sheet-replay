@@ -3,7 +3,6 @@ import type { Recipe } from "../engine";
 import { Library } from "../Library";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import FileUp from "lucide-react/icons/file-up";
 import Logo from "lucide-react/icons/sheet";
 import ShieldCheck from "lucide-react/icons/shield-check";
 import sample from "../../docs/demo/monday-1.csv?raw";
@@ -80,19 +79,14 @@ function Home() {
         </>
       ) : (
         <div className="home">
-          <h1>
-            Clean a CSV once.
-            <br />
-            Replay it every week.
-          </h1>
-          {recipe && (
-            <div className="bar">
-              <strong>Replay · {recipe.name}</strong>
+          <div className="bar">
+            <h1>{recipe ? `Replay ${recipe.name}` : "Clean a CSV"}</h1>
+            {recipe && (
               <button type="button" onClick={cancelReplay}>
                 Cancel replay
               </button>
-            </div>
-          )}
+            )}
+          </div>
           <section
             className="drop"
             aria-label="Open CSV"
@@ -108,7 +102,6 @@ function Home() {
               open(files[0]);
             }}
           >
-            <FileUp size={36} />
             <h2>Drop a CSV here</h2>
             <p>One UTF-8 file with column headers</p>
             <label>

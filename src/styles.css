@@ -46,19 +46,16 @@ p {
 }
 .home {
   max-width: 760px;
-  margin: 6vh auto;
+  margin: 0 auto;
 }
 h1 {
   font-size: clamp(24px, 3vw, 38px);
   letter-spacing: -0.045em;
   overflow-wrap: anywhere;
 }
-.home h1 {
-  font:
-    normal clamp(38px, 6vw, 71px)/1.04 Georgia,
-    serif;
-  text-align: center;
-  letter-spacing: -0.05em;
+.home > .bar {
+  padding: 0;
+  margin-bottom: 16px;
 }
 h2 {
   font-size: 20px;
@@ -68,13 +65,12 @@ h2 {
   padding: 3rem 1rem;
   text-align: center;
   border: 1.5px dashed #7d9d91;
-  border-radius: 18px;
-  background:
-    radial-gradient(#cfe1d950 0.8px, transparent 1px) 0 0/12px 12px,
-    #fff;
+  border-radius: 14px;
+  background: white;
+  overflow-wrap: anywhere;
 }
-.drop > svg {
-  color: var(--pine);
+.drop h2 {
+  margin-top: 0;
 }
 button,
 input,
