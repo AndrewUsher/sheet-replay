@@ -18,6 +18,7 @@ export function Library({
 }) {
   const [invalid, isolate] = useState<ReturnType<typeof readRecipes>["invalid"]>([]);
   const [list, update] = useState<Recipe[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [search, setSearch] = useState("");
   const query = search.trim().toLocaleLowerCase();
   const visible = list.filter((recipe) => recipe.name.toLocaleLowerCase().includes(query));
@@ -41,6 +42,7 @@ export function Library({
         await transact("readonly", (store) => store.getAll()),
       );
       if (id !== refreshId.current) return;
+      setLoaded(true);
       isolate(invalid);
       update(recipes.sort((a, b) => b.updated - a.updated));
       fail("");
@@ -88,13 +90,17 @@ export function Library({
       {query && !!list.length && (
         <small>Export all recipes includes recipes hidden by search.</small>
       )}
-      <button
-        type="button"
-        disabled={!list.length || !!error}
-        onClick={() => download(libraryJSON(list), "sheet-replay-recipes.json", "application/json")}
-      >
-        Export all recipes
-      </button>
+      {!!list.length && (
+        <button
+          type="button"
+          disabled={!!error}
+          onClick={() =>
+            download(libraryJSON(list), "sheet-replay-recipes.json", "application/json")
+          }
+        >
+          Export all recipes
+        </button>
+      )}
       <ImportRecipe
         library={list}
         names={[...list, ...invalid].map((r) => r.name)}
@@ -112,7 +118,8 @@ export function Library({
           </button>
         </div>
       )}
-      {!invalid.length && !list.length && !error && (
+      {!loaded && !error && <output>Loading recipes…</output>}
+      {loaded && !invalid.length && !list.length && !error && (
         <p>Save steps from your first CSV to replay them here.</p>
       )}
       {visibleInvalid.map((r) => (
