@@ -17,6 +17,12 @@ export function Library({
 }) {
   const [invalid, isolate] = useState<ReturnType<typeof readRecipes>["invalid"]>([]);
   const [list, update] = useState<Recipe[]>([]);
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLocaleLowerCase();
+  const visible = list.filter((recipe) => recipe.name.toLocaleLowerCase().includes(query));
+  const visibleInvalid = invalid.filter((recipe) =>
+    recipe.name.toLocaleLowerCase().includes(query),
+  );
   const [error, fail] = useState("");
   const refresh = useCallback(async () => {
     try {
@@ -52,6 +58,25 @@ export function Library({
   return (
     <section className="library">
       <h2>Saved recipes</h2>
+      {(list.length > 0 || invalid.length > 0) && (
+        <>
+          <label>
+            Search saved recipes
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </label>
+          {search && (
+            <button type="button" onClick={() => setSearch("")}>
+              Clear search
+            </button>
+          )}
+        </>
+      )}
+      {query && !visible.length && !visibleInvalid.length && (
+        <output>No recipes match your search.</output>
+      )}
+      {query && !!list.length && (
+        <small>Export all recipes includes recipes hidden by search.</small>
+      )}
       <button
         type="button"
         disabled={!list.length || !!error}
@@ -79,7 +104,7 @@ export function Library({
       {!invalid.length && !list.length && !error && (
         <p>Save steps from your first CSV to replay them here.</p>
       )}
-      {invalid.map((r) => (
+      {visibleInvalid.map((r) => (
         <article className="panel bar" key={String(r.id)}>
           {r.name} · Unsupported version or damaged recipe
           <button
@@ -98,7 +123,7 @@ export function Library({
           </button>
         </article>
       ))}
-      {list.map((r) => (
+      {visible.map((r) => (
         <article className="panel bar" key={r.id}>
           <div>
             <strong>{r.name}</strong>
