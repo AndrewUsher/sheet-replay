@@ -92,17 +92,13 @@ button {
   cursor: pointer;
   font-size: 14px;
 }
-button:hover {
-  background: #e2efe6;
-}
+
 button.primary {
   background: var(--pine);
   color: white;
   border-color: var(--pine);
 }
-button.primary:hover {
-  background: #093c31;
-}
+
 button:disabled {
   opacity: 0.5;
   cursor: default;
@@ -132,6 +128,8 @@ dialog > .bar {
 }
 .scroll {
   overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
   max-height: 68vh;
 }
 table {
@@ -231,8 +229,27 @@ thead button {
   white-space: pre;
   background: transparent;
 }
-.cell:hover {
-  text-decoration: underline;
+th:has(> button),
+td:has(> .cell) {
+  padding: 0;
+}
+thead button,
+.cell {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  text-align: left;
+  border-radius: 0;
+}
+@media (hover: hover) {
+  button:enabled:hover {
+    background: #e2efe6;
+  }
+  button.primary:hover {
+    background: #093c31;
+  }
+  .cell:hover {
+    text-decoration: underline;
+  }
 }
 .library {
   margin-top: 2rem;
@@ -267,7 +284,7 @@ summary {
 }
 .cell:focus-visible,
 thead button:focus-visible {
-  border-radius: 2px;
+  outline-offset: -3px;
 }
 tr:focus {
   background: #ffedb0;
