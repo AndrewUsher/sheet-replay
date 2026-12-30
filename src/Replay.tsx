@@ -2,7 +2,7 @@ import { Download } from "./Download";
 import { Review } from "./Review";
 import { Editor } from "./Editor";
 import { useRef, useEffect, useMemo, useState } from "react";
-import { type Recipe, run } from "./engine";
+import { type Recipe, required, run } from "./engine";
 import type { Sheet } from "./csv";
 import { Grid } from "./Grid";
 export function Replay({
@@ -19,6 +19,9 @@ export function Replay({
   retry: () => void;
 }) {
   const result = useMemo(() => run(sheet, recipe), [sheet, recipe]);
+  const missing = result.error
+    ? required(recipe.steps).filter((header) => !sheet.headers.includes(header))
+    : [];
   const [editing, edit] = useState(false);
   const [before, show] = useState(false);
   const kept = useMemo(() => new Set(result.records), [result]);
@@ -53,7 +56,10 @@ export function Replay({
         </button>
       </div>
       {result.error ? (
-        <p role="alert">{result.error}</p>
+        <div role="alert">
+          <p>{result.error}</p>
+          {missing.length > 0 && <p>Missing incoming columns · {missing.join(", ")}</p>}
+        </div>
       ) : (
         <>
           <output aria-live="polite">
