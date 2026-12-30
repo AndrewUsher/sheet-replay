@@ -18,7 +18,7 @@ The demo passes when the second result matches cell for cell, including column o
 
 ## What the user sees
 
-**Home and library.** Show a CSV drop zone, a file picker and “Files stay in this browser.” Include a sample file for a first visit. List recipes by most recently updated, with name, step count, required headers and a prominent Replay button. Allow rename, duplicate and confirmed deletion. Replay opens a file picker with the selected recipe visible. Allow choosing a saved recipe after opening a file too.
+**Home and library.** Show a CSV drop zone and a file picker. Include a sample file for a first visit. List recipes by most recently updated, with name, step count, required headers and a prominent Replay button. Allow rename, duplicate and confirmed deletion. Replay opens a file picker with the selected recipe visible. Allow choosing a saved recipe after opening a file too.
 
 **Editor.** Keep the table on the left and an ordered list of plain-language steps on the right. Header menus offer applicable rules. A cell shortcut can prefill an exclusion. Show original and proposed values before Apply. Only Apply records a step. Scrolling, selecting cells and inspecting rows never change output. No freehand cell edits. Paginate the preview at 50 rows and run every rule on the full file.
 

@@ -4,7 +4,6 @@ import { Library } from "../Library";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import Logo from "lucide-react/icons/sheet";
-import ShieldCheck from "lucide-react/icons/shield-check";
 import sample from "../../docs/demo/monday-1.csv?raw";
 import type { Delimiter, Sheet } from "../csv";
 import { openCSV } from "../openCSV";
@@ -58,9 +57,6 @@ function Home() {
         <strong>
           <Logo size={26} /> SheetReplay
         </strong>
-        <small>
-          <ShieldCheck size={17} /> Files stay in this browser
-        </small>
       </header>
       {file ? (
         <>
