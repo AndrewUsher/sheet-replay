@@ -24,3 +24,14 @@ export function parseCSV(text: string): Sheet {
   }
   return { headers, rows: data.map(({ row }) => row), records: data.map(({ record }) => record) };
 }
+
+export async function readCSV(file: File) {
+  const bytes = await file.arrayBuffer();
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw Error("This file is not valid UTF-8. Save it as a UTF-8 CSV and try again.");
+  }
+  return parseCSV(text);
+}

@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { FileUp, ShieldCheck, Sheet as Logo } from "lucide-react";
 import sample from "../../docs/demo/monday-1.csv?raw";
-import { parseCSV, type Sheet } from "../csv";
+import { readCSV, type Sheet } from "../csv";
 import { Editor } from "../Editor";
 
 export const Route = createFileRoute("/")({ component: Home });
@@ -29,12 +29,10 @@ function Home() {
     const version = ++readVersion.current;
     setError("");
     try {
-      const sheet = parseCSV(
-        new TextDecoder("utf-8", { fatal: true }).decode(await f.arrayBuffer()),
-      );
+      const sheet = await readCSV(f);
       if (version === readVersion.current) setFile({ name: f.name, sheet });
     } catch (e) {
-      if (version === readVersion.current) setError(String(e));
+      if (version === readVersion.current) setError(e instanceof Error ? e.message : String(e));
     }
   }
   return (
